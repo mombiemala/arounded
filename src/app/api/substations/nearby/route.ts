@@ -79,9 +79,12 @@ async function fetchCandidate(baseUrl: string, envelope: unknown): Promise<Subst
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
         const p = f.properties ?? {};
         const maxVolt = toNumber(p.MAX_VOLT);
+        // HIFLD leaves many substations unnamed as "UNKNOWN<id>"; show a generic label.
+        const rawName = p.NAME == null ? "" : String(p.NAME).trim();
+        const named = /^unknown/i.test(rawName) ? null : titleize(rawName);
         return {
           id: String(p.ID ?? p.OBJECTID ?? `${lat},${lng}`),
-          name: titleize(p.NAME) ?? "Substation",
+          name: named ?? "Substation",
           lat,
           lng,
           status: typeof p.STATUS === "string" ? p.STATUS : null,
