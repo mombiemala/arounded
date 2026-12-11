@@ -981,66 +981,80 @@ export default function MapView() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
 
-    const source = map.getSource("data-centers") as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
+    // Push data once the style is ready. If data arrives before the style
+    // finishes loading, retry on "load" — otherwise the points never render.
+    const apply = () => {
+      const source = map.getSource("data-centers") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(dataCenters));
+      map.setLayoutProperty(
+        "data-centers-layer",
+        "visibility",
+        showDataCenters ? "visible" : "none"
+      );
+    };
 
-    source.setData(pointsToFeatureCollection(dataCenters));
-
-    map.setLayoutProperty(
-      "data-centers-layer",
-      "visibility",
-      showDataCenters ? "visible" : "none"
-    );
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
   }, [dataCenters, showDataCenters]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
 
-    const source = map.getSource("epa-facilities") as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
+    const apply = () => {
+      const source = map.getSource("epa-facilities") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(epaFacilities));
+      map.setLayoutProperty(
+        "epa-facilities-layer",
+        "visibility",
+        showEpaFacilities ? "visible" : "none"
+      );
+    };
 
-    source.setData(pointsToFeatureCollection(epaFacilities));
-
-    map.setLayoutProperty(
-      "epa-facilities-layer",
-      "visibility",
-      showEpaFacilities ? "visible" : "none"
-    );
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
   }, [epaFacilities, showEpaFacilities]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
 
-    const source = map.getSource("power-plants") as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
+    const apply = () => {
+      const source = map.getSource("power-plants") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(powerPlants));
+      map.setLayoutProperty(
+        "power-plants-layer",
+        "visibility",
+        showPowerPlants ? "visible" : "none"
+      );
+    };
 
-    source.setData(pointsToFeatureCollection(powerPlants));
-
-    map.setLayoutProperty(
-      "power-plants-layer",
-      "visibility",
-      showPowerPlants ? "visible" : "none"
-    );
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
   }, [powerPlants, showPowerPlants]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
 
-    const source = map.getSource("air-stations") as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
+    const apply = () => {
+      const source = map.getSource("air-stations") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(airStations));
+      map.setLayoutProperty(
+        "air-stations-layer",
+        "visibility",
+        showAirStations ? "visible" : "none"
+      );
+    };
 
-    source.setData(pointsToFeatureCollection(airStations));
-
-    map.setLayoutProperty(
-      "air-stations-layer",
-      "visibility",
-      showAirStations ? "visible" : "none"
-    );
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
   }, [airStations, showAirStations]);
 
   // Fetch the latest NOAA daily smoke GeoJSON once on mount
