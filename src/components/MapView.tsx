@@ -206,6 +206,7 @@ export default function MapView() {
   );
 
   const [showDataCenters, setShowDataCenters] = useState(true);
+  const [showHeat, setShowHeat] = useState(false);
   const [showEpaFacilities, setShowEpaFacilities] = useState(false);
   const [showPowerPlants, setShowPowerPlants] = useState(false);
   const [showPowerLines, setShowPowerLines] = useState(false);
@@ -294,6 +295,7 @@ export default function MapView() {
     if (layers) {
       const layerList = layers.split(",");
       setShowDataCenters(layerList.includes("datacenters"));
+      setShowHeat(layerList.includes("heat"));
       setShowEpaFacilities(layerList.includes("epa"));
       setShowPowerPlants(layerList.includes("power"));
       setShowPowerLines(layerList.includes("lines"));
@@ -344,6 +346,7 @@ export default function MapView() {
     const params = new URLSearchParams(window.location.search);
     const activeLayers: string[] = [];
     if (showDataCenters) activeLayers.push("datacenters");
+    if (showHeat) activeLayers.push("heat");
     if (showEpaFacilities) activeLayers.push("epa");
     if (showPowerPlants) activeLayers.push("power");
     if (showPowerLines) activeLayers.push("lines");
@@ -362,7 +365,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -384,6 +387,7 @@ export default function MapView() {
 
         const activeLayers: string[] = [];
         if (showDataCenters) activeLayers.push("datacenters");
+        if (showHeat) activeLayers.push("heat");
         if (showEpaFacilities) activeLayers.push("epa");
         if (showPowerPlants) activeLayers.push("power");
         if (showPowerLines) activeLayers.push("lines");
@@ -411,7 +415,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -492,6 +496,33 @@ export default function MapView() {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
+
+      // Data-center density heatmap (added first so it sits beneath the dots).
+      // Fades out as you zoom in, handing off to the individual markers.
+      map.addLayer({
+        id: "data-centers-heat",
+        type: "heatmap",
+        source: "data-centers",
+        maxzoom: 15,
+        paint: {
+          "heatmap-weight": 1,
+          "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 7, 1, 13, 3],
+          "heatmap-color": [
+            "interpolate",
+            ["linear"],
+            ["heatmap-density"],
+            0, "rgba(0,0,0,0)",
+            0.2, "#2c7fb8",
+            0.4, "#41b6c4",
+            0.6, "#fecc5c",
+            0.8, "#fd8d3c",
+            1, "#e8590c",
+          ],
+          "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 7, 12, 11, 24, 14, 42],
+          "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.85, 15, 0.25],
+        },
+      });
+      map.setLayoutProperty("data-centers-heat", "visibility", "none");
 
       map.addLayer({
         id: "data-centers-layer",
@@ -1134,7 +1165,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1352,11 +1383,14 @@ export default function MapView() {
         "visibility",
         showDataCenters ? "visible" : "none"
       );
+      if (map.getLayer("data-centers-heat")) {
+        map.setLayoutProperty("data-centers-heat", "visibility", showHeat ? "visible" : "none");
+      }
     };
 
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
-  }, [dataCenters, showDataCenters]);
+  }, [dataCenters, showDataCenters, showHeat]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1608,7 +1642,9 @@ export default function MapView() {
       const latDelta = miles / 69;
       const lngDelta = miles / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
 
-      if (showDataCenters) {
+      // Data centers feed both the dots and the heatmap, so load them when
+      // either is on.
+      if (showDataCenters || showHeat) {
         const { data, error } = await supabase
           .from("data_centers")
           .select("id,name,status,lat,lng,source,notes")
@@ -1919,6 +1955,7 @@ export default function MapView() {
 
           {[
             { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
+            { color: "#fd8d3c", label: "Data center heat", checked: showHeat, set: setShowHeat },
             { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
             { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
