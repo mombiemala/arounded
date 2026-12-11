@@ -68,6 +68,9 @@ export async function GET(request: Request) {
         if (!Number.isFinite(lat2) || !Number.isFinite(lng2)) return null;
         const p = f.properties ?? {};
         const status = typeof p.Status === "string" ? p.Status.trim() : null;
+        // This layer also carries existing substations (which duplicate the
+        // HIFLD layer); keep only the proposed / newly-built ones.
+        if (status && status.toLowerCase() === "existing") return null;
         return {
           id: String(p.OBJECTID ?? `${lat2},${lng2}`),
           name: titleize(p.Substation) ?? "Substation",
