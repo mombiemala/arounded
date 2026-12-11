@@ -24,21 +24,21 @@ import {
   type CivicEvent,
 } from "@/lib/civicEvents";
 
-const RADIUS_MI = 15;
+const RADII = [3, 5, 10] as const;
+const DEFAULT_RADIUS = 5;
+const DECISIONS_RADIUS = 25;
 
 const STATUS = {
   proposed: { label: "Proposed", color: "#ecab3f" },
   construction: { label: "Under construction", color: "#cf7d4a" },
-  expanding: { label: "Under construction", color: "#cf7d4a" },
   operational: { label: "Operating", color: "#b7a582" },
-  cancelled: { label: "Cancelled", color: "#7c766c" },
 } as const;
 
 type DCounts = { total: number; proposed: number; construction: number; operating: number };
 
-async function dataCentersNear(lat: number, lng: number): Promise<DCounts | null> {
-  const latD = RADIUS_MI / 69;
-  const lngD = RADIUS_MI / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
+async function dataCentersNear(lat: number, lng: number, radius: number): Promise<DCounts | null> {
+  const latD = radius / 69;
+  const lngD = radius / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
   const { data, error } = await supabase
     .from("data_centers")
     .select("status")
@@ -55,6 +55,19 @@ async function dataCentersNear(lat: number, lng: number): Promise<DCounts | null
   }
   return c;
 }
+
+async function getJson(url: string): Promise<Record<string, unknown>> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return {};
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+type Generators = { sites: number; units: number; no2: number };
+type Grid = { substations: number; proposedSubstations: number; proposedProjects: string[] };
 
 function encodePlace(p: PlaceHit): string {
   return `${p.center[1].toFixed(4)},${p.center[0].toFixed(4)},${encodeURIComponent(p.place_name)}`;
@@ -110,28 +123,50 @@ function Search({ onSelect }: { onSelect: (p: PlaceHit) => void }) {
   );
 }
 
+function StatTile({ value, label, sub, color }: { value: string; label: string; sub?: string; color?: string }) {
+  return (
+    <div className="rounded-xl border border-line p-4">
+      <div className="text-3xl font-bold tabular-nums leading-none" style={color ? { color } : undefined}>{value}</div>
+      <div className="text-xs font-medium mt-2">{label}</div>
+      {sub && <div className="text-[11px] opacity-55 mt-0.5 leading-snug">{sub}</div>}
+    </div>
+  );
+}
+
 function NearInner() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
   const [place, setPlace] = useState<PlaceHit | null>(() => decodePlace(params.get("a")));
+  const [radius, setRadius] = useState<number>(() => {
+    const r = parseInt(params.get("r") ?? "", 10);
+    return (RADII as readonly number[]).includes(r) ? r : DEFAULT_RADIUS;
+  });
+
   const [dc, setDc] = useState<DCounts | null>(null);
   const [air, setAir] = useState<Air | null>(null);
   const [events, setEvents] = useState<CivicEvent[]>([]);
+  const [gen, setGen] = useState<Generators | null>(null);
+  const [grid, setGrid] = useState<Grid | null>(null);
+  const [extras, setExtras] = useState<{ facilities: number; plants: number } | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
 
-  const placeKey = place ? `${place.center[0]},${place.center[1]}` : null;
+  const placeKey = place ? `${place.center[0]},${place.center[1]},${radius}` : null;
   const loading = placeKey != null && loadedKey !== placeKey;
+
+  const pushUrl = (p: PlaceHit, r: number) => {
+    router.replace(`/near?a=${encodePlace(p)}&r=${r}`, { scroll: false });
+  };
 
   const select = (p: PlaceHit) => {
     setPlace(p);
     setSaved(false);
     setSaveErr(null);
-    router.replace(`/near?a=${encodePlace(p)}`, { scroll: false });
+    pushUrl(p, radius);
   };
 
   const savePlace = async () => {
@@ -142,18 +177,11 @@ function NearInner() {
       const client = createBrowserClient();
       const label = (place.place_name.split(",")[0] || place.place_name).slice(0, 60);
       const { error } = await client.from("saved_places").upsert(
-        {
-          user_id: user.id,
-          label,
-          name: place.place_name,
-          lat: place.center[1],
-          lng: place.center[0],
-        },
+        { user_id: user.id, label, name: place.place_name, lat: place.center[1], lng: place.center[0] },
         { onConflict: "user_id,label" }
       );
       if (error) throw error;
       setSaved(true);
-      // Best-effort: populate condition history right away.
       fetch("/api/conditions/daily-log").catch(() => {});
     } catch (e) {
       setSaveErr(e instanceof Error ? e.message : "Couldn’t save. Try again.");
@@ -166,26 +194,52 @@ function NearInner() {
     if (!place) return;
     let cancelled = false;
     const [lng, lat] = place.center;
+    const q = `lat=${lat}&lng=${lng}&radius=${radius}`;
     (async () => {
-      const [d, a, evRes] = await Promise.all([
-        dataCentersNear(lat, lng),
+      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes] = await Promise.all([
+        dataCentersNear(lat, lng, radius),
         fetchAirQuality(lat, lng).catch(() => null),
-        fetch(`/api/civic-events/nearby?lat=${lat}&lng=${lng}&radius=25`).then((r) => r.json()).catch(() => ({ events: [] })),
+        getJson(`/api/civic-events/nearby?lat=${lat}&lng=${lng}&radius=${DECISIONS_RADIUS}`),
+        getJson(`/api/air-permits/nearby?${q}`),
+        getJson(`/api/substations/nearby?${q}`),
+        getJson(`/api/proposed-substations/nearby?${q}`),
+        getJson(`/api/proposed-lines/nearby?${q}`),
+        getJson(`/api/facilities/nearby?${q}`),
+        getJson(`/api/power-plants/nearby?${q}`),
       ]);
       if (cancelled) return;
       setDc(d);
       setAir(a);
-      const up = ((evRes.events ?? []) as CivicEvent[])
+
+      const permits = (apRes.airPermits ?? []) as { generators?: number | null; no2?: number | null }[];
+      setGen({
+        sites: permits.length,
+        units: permits.reduce((s, p) => s + (p.generators ?? 0), 0),
+        no2: permits.reduce((s, p) => s + (p.no2 ?? 0), 0),
+      });
+
+      const subs = (subRes.substations ?? []) as unknown[];
+      const psubs = (psubRes.proposedSubstations ?? []) as unknown[];
+      const lineFeatures = ((plRes.lines as { features?: { properties?: { project?: string } }[] } | undefined)?.features ?? []);
+      const projects = Array.from(new Set(lineFeatures.map((f) => f.properties?.project).filter((x): x is string => !!x)));
+      setGrid({ substations: subs.length, proposedSubstations: psubs.length, proposedProjects: projects });
+
+      setExtras({
+        facilities: ((facRes.facilities ?? []) as unknown[]).length,
+        plants: ((ppRes.plants ?? []) as unknown[]).length,
+      });
+
+      const up = (((evRes.events ?? []) as CivicEvent[]))
         .filter((e) => (daysUntil(eventTarget(e)) ?? 0) >= 0)
         .sort((x, y) => new Date(eventTarget(x) ?? 0).getTime() - new Date(eventTarget(y) ?? 0).getTime())
-        .slice(0, 3);
+        .slice(0, 4);
       setEvents(up);
-      setLoadedKey(`${lng},${lat}`);
+      setLoadedKey(`${lng},${lat},${radius}`);
     })();
     return () => {
       cancelled = true;
     };
-  }, [place]);
+  }, [place, radius]);
 
   const aqi = useMemo(() => (air?.usAqi != null ? aqiCategory(air.usAqi) : null), [air]);
 
@@ -197,19 +251,27 @@ function NearInner() {
     } catch {}
   };
 
+  const changeRadius = (r: number) => {
+    setRadius(r);
+    if (place) pushUrl(place, r);
+  };
+
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <Navigation />
-      <section className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3">
+      <div className="print:hidden">
+        <Navigation />
+      </div>
+      <section className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 print:py-6">
+        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3 print:hidden">
           What&apos;s around this address
         </div>
-        <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tight leading-[0.9] mb-3">
+        <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tight leading-[0.9] mb-3 print:hidden">
           The facts around a place — not a risk score
         </h1>
-        <p className="opacity-75 leading-relaxed mb-8 max-w-xl">
-          What&apos;s physically near an address and what&apos;s <em>proposed</em> next door — data centers,
-          facilities, air — every layer sourced. Share it with a neighbor, an agent, or your group.
+        <p className="opacity-75 leading-relaxed mb-8 max-w-xl print:hidden">
+          A sourced snapshot of what&apos;s physically near an address and what&apos;s <em>proposed</em>{" "}
+          next door — data centers, the power grid, backup-generator emissions, air, and pending
+          decisions. Share it with a neighbor, an agent, or your group.
         </p>
 
         {!place ? (
@@ -220,46 +282,117 @@ function NearInner() {
             <div className="p-6 border-b border-line flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-lg font-semibold truncate">{place.place_name}</div>
-                <div className="text-xs opacity-55 mt-1">Within {RADIUS_MI} miles · {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</div>
+                <div className="text-xs opacity-55 mt-1">
+                  Within {radius} mile{radius === 1 ? "" : "s"} · {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </div>
               </div>
-              <button onClick={share} className="shrink-0 text-xs px-3 py-1.5 rounded-lg border border-line hover:border-brand/50 hover:text-brand transition-colors">
-                {copied ? "Copied!" : "Share"}
-              </button>
+              <div className="flex items-center gap-2 shrink-0 print:hidden">
+                <button onClick={() => window.print()} className="text-xs px-3 py-1.5 rounded-lg border border-line hover:border-brand/50 hover:text-brand transition-colors">
+                  Print
+                </button>
+                <button onClick={share} className="text-xs px-3 py-1.5 rounded-lg border border-line hover:border-brand/50 hover:text-brand transition-colors">
+                  {copied ? "Copied!" : "Share"}
+                </button>
+              </div>
+            </div>
+
+            {/* Radius selector */}
+            <div className="px-6 py-3 border-b border-line flex items-center gap-2 print:hidden">
+              <span className="text-xs opacity-55 mr-1">Radius</span>
+              {RADII.map((r) => (
+                <button
+                  key={r}
+                  onClick={() => changeRadius(r)}
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                    radius === r ? "border-brand bg-brand/10 text-brand" : "border-line hover:border-line/80"
+                  }`}
+                >
+                  {r} mi
+                </button>
+              ))}
             </div>
 
             {loading ? (
               <div className="p-6 text-sm opacity-60">Gathering what&apos;s nearby…</div>
             ) : (
               <div className="divide-y divide-line">
-                {/* Data centers — proposed emphasized */}
+                {/* Data centers */}
                 <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Data centers nearby</div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Data centers</div>
                   {dc == null ? (
                     <div className="text-sm opacity-55">Couldn&apos;t load right now.</div>
                   ) : dc.total === 0 ? (
-                    <div className="text-sm opacity-70">None tracked within {RADIUS_MI} miles.</div>
+                    <div className="text-sm opacity-70">None tracked within {radius} miles.</div>
                   ) : (
-                    <div className="flex flex-wrap gap-x-8 gap-y-3">
-                      <div>
-                        <div className="text-3xl font-bold tabular-nums" style={{ color: STATUS.proposed.color }}>{dc.proposed}</div>
-                        <div className="text-xs opacity-70 mt-0.5">Proposed <span className="opacity-50">(could still be stopped)</span></div>
-                      </div>
-                      <div>
-                        <div className="text-3xl font-bold tabular-nums" style={{ color: STATUS.construction.color }}>{dc.construction}</div>
-                        <div className="text-xs opacity-70 mt-0.5">Under construction</div>
-                      </div>
-                      <div>
-                        <div className="text-3xl font-bold tabular-nums" style={{ color: STATUS.operational.color }}>{dc.operating}</div>
-                        <div className="text-xs opacity-70 mt-0.5">Operating</div>
-                      </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <StatTile value={String(dc.proposed)} label="Proposed" sub="could still be stopped" color={STATUS.proposed.color} />
+                      <StatTile value={String(dc.construction)} label="Under construction" color={STATUS.construction.color} />
+                      <StatTile value={String(dc.operating)} label="Operating" color={STATUS.operational.color} />
                     </div>
                   )}
                 </div>
 
+                {/* Backup-generator emissions */}
+                {gen && gen.sites > 0 && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Backup diesel generators</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <StatTile value={gen.units.toLocaleString()} label="Permitted generators" sub={`across ${gen.sites} site${gen.sites === 1 ? "" : "s"}`} color="#e8590c" />
+                      <StatTile value={`${Math.round(gen.no2).toLocaleString()}`} label="Permitted NO₂" sub="tons / year" color="#e8590c" />
+                      <StatTile value={gen.sites.toLocaleString()} label="Permitted sites" sub="DEQ air permits" />
+                    </div>
+                    <p className="text-[11px] opacity-50 mt-3 leading-snug">
+                      Diesel backup fleets at data centers. Permitted maximums from Virginia DEQ air permits (via PEC) — actual run-hours are lower.
+                    </p>
+                  </div>
+                )}
+
+                {/* Power grid */}
+                {grid && (grid.substations > 0 || grid.proposedSubstations > 0 || grid.proposedProjects.length > 0) && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Power grid</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <StatTile value={String(grid.substations)} label="Substations" sub="existing" color="#b197d6" />
+                      <StatTile value={String(grid.proposedSubstations)} label="Proposed substations" color="#f06595" />
+                      <StatTile value={String(grid.proposedProjects.length)} label="Proposed power lines" sub="transmission projects" color="#e64980" />
+                    </div>
+                    {grid.proposedProjects.length > 0 && (
+                      <p className="text-[11px] opacity-55 mt-3 leading-snug">
+                        {grid.proposedProjects.slice(0, 4).join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Air now */}
+                <div className="p-6">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Air quality now</div>
+                  {aqi ? (
+                    <div className="flex items-center gap-2.5 text-sm">
+                      <span className="inline-block w-3 h-3 rounded-full" style={{ background: aqi.color }} />
+                      <span className="font-semibold">AQI {Math.round(air!.usAqi!)}</span>
+                      <span className="opacity-60">{aqi.label}</span>
+                    </div>
+                  ) : (
+                    <div className="text-sm opacity-55">Not available right now.</div>
+                  )}
+                </div>
+
+                {/* Also nearby */}
+                {extras && (extras.facilities > 0 || extras.plants > 0) && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Also within {radius} mi</div>
+                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm opacity-80">
+                      {extras.facilities > 0 && <span>{extras.facilities} EPA-tracked facilit{extras.facilities === 1 ? "y" : "ies"}</span>}
+                      {extras.plants > 0 && <span>{extras.plants} power plant{extras.plants === 1 ? "" : "s"}</span>}
+                    </div>
+                  </div>
+                )}
+
                 {/* Upcoming decisions */}
                 {events.length > 0 && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Upcoming decisions</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Pending decisions</div>
                     <ul className="space-y-2.5">
                       {events.map((e) => {
                         const t = eventTarget(e);
@@ -274,28 +407,16 @@ function NearInner() {
                   </div>
                 )}
 
-                {/* Air */}
-                <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Air quality now</div>
-                  {aqi ? (
-                    <div className="flex items-center gap-2.5 text-sm">
-                      <span className="inline-block w-3 h-3 rounded-full" style={{ background: aqi.color }} />
-                      <span className="font-semibold">AQI {Math.round(air!.usAqi!)}</span>
-                      <span className="opacity-60">{aqi.label}</span>
-                    </div>
-                  ) : (
-                    <div className="text-sm opacity-55">Not available right now.</div>
-                  )}
-                </div>
-
                 {/* Sources / CTA */}
                 <div className="p-6 bg-brand/[0.04]">
                   <p className="text-xs opacity-60 leading-relaxed">
-                    Sources: data centers via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>,
-                    air via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Open-Meteo</a>,
-                    hearings community- and admin-sourced. Not a predictive risk score — the actual, named facts around this address.
+                    Sources: data centers via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>;
+                    grid via <a href="https://hifld-geoplatform.hub.arcgis.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">HIFLD</a> &amp; <a href="https://www.pecva.org/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">PEC</a>;
+                    generator permits via <a href="https://www.deq.virginia.gov/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Virginia DEQ</a>;
+                    air via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Open-Meteo</a>;
+                    hearings community- and admin-sourced. The actual, named facts around this address — not a predictive risk score.
                   </p>
-                  <div className="flex flex-wrap gap-3 mt-4">
+                  <div className="flex flex-wrap gap-3 mt-4 print:hidden">
                     <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}`} className="px-4 py-2 rounded-lg bg-brand text-brand-ink text-sm font-medium hover:bg-brand-strong transition-colors">
                       Explore on the map
                     </Link>
@@ -305,19 +426,12 @@ function NearInner() {
                           Saved ✓ — we&apos;ll flag changes nearby
                         </span>
                       ) : (
-                        <button
-                          onClick={savePlace}
-                          disabled={saving}
-                          className="px-4 py-2 rounded-lg border-2 border-ink text-sm font-medium hover:bg-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
+                        <button onClick={savePlace} disabled={saving} className="px-4 py-2 rounded-lg border-2 border-ink text-sm font-medium hover:bg-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                           {saving ? "Saving…" : "Save & get alerts"}
                         </button>
                       )
                     ) : (
-                      <Link
-                        href={`/login?next=${encodeURIComponent(`/near?a=${encodePlace(place)}`)}`}
-                        className="px-4 py-2 rounded-lg border-2 border-ink text-sm font-medium hover:bg-hover transition-colors"
-                      >
+                      <Link href={`/login?next=${encodeURIComponent(`/near?a=${encodePlace(place)}&r=${radius}`)}`} className="px-4 py-2 rounded-lg border-2 border-ink text-sm font-medium hover:bg-hover transition-colors">
                         Sign in to save &amp; get alerts
                       </Link>
                     )}
@@ -340,7 +454,9 @@ export default function NearPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-ground" />}>
       <NearInner />
-      <Footer />
+      <div className="print:hidden">
+        <Footer />
+      </div>
     </Suspense>
   );
 }
