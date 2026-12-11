@@ -130,6 +130,7 @@ import Link from "next/link";
 import RecentChanges from "@/src/components/RecentChanges";
 import Sparkline from "@/src/components/Sparkline";
 import NearbyDecisions from "@/src/components/NearbyDecisions";
+import { PROPOSED_TRANSMISSION } from "@/lib/proposedTransmission";
 
 type PointItem = {
   id: string;
@@ -197,6 +198,7 @@ export default function MapView() {
   const [showPowerPlants, setShowPowerPlants] = useState(false);
   const [showPowerLines, setShowPowerLines] = useState(false);
   const [showSubstations, setShowSubstations] = useState(false);
+  const [showProposed, setShowProposed] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
 
@@ -279,6 +281,7 @@ export default function MapView() {
       setShowPowerPlants(layerList.includes("power"));
       setShowPowerLines(layerList.includes("lines"));
       setShowSubstations(layerList.includes("substations"));
+      setShowProposed(layerList.includes("proposed"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
     }
@@ -326,6 +329,7 @@ export default function MapView() {
     if (showPowerPlants) activeLayers.push("power");
     if (showPowerLines) activeLayers.push("lines");
     if (showSubstations) activeLayers.push("substations");
+    if (showProposed) activeLayers.push("proposed");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
 
@@ -337,7 +341,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -363,6 +367,7 @@ export default function MapView() {
         if (showPowerPlants) activeLayers.push("power");
         if (showPowerLines) activeLayers.push("lines");
         if (showSubstations) activeLayers.push("substations");
+        if (showProposed) activeLayers.push("proposed");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
 
@@ -383,7 +388,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -617,6 +622,35 @@ export default function MapView() {
       });
       map.setLayoutProperty("substations-layer", "visibility", "none");
 
+      // Proposed transmission projects (curated). Static points at approximate
+      // project areas; a distinct marker so they read as "planned", not built.
+      map.addSource("proposed-transmission", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: PROPOSED_TRANSMISSION.map((p) => ({
+            type: "Feature",
+            properties: { ...p },
+            geometry: { type: "Point", coordinates: [p.lng, p.lat] },
+          })),
+        },
+      });
+
+      map.addLayer({
+        id: "proposed-transmission-layer",
+        type: "circle",
+        source: "proposed-transmission",
+        paint: {
+          "circle-radius": 8,
+          "circle-color": "#e64980",
+          "circle-stroke-color": "#fff",
+          "circle-stroke-width": 2,
+          "circle-stroke-opacity": 0.9,
+          "circle-opacity": 0.85,
+        },
+      });
+      map.setLayoutProperty("proposed-transmission-layer", "visibility", "none");
+
       map.on("click", "data-centers-layer", (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -839,6 +873,48 @@ export default function MapView() {
         map.getCanvas().style.cursor = "pointer";
       });
       map.on("mouseleave", "substations-layer", () => {
+        map.getCanvas().style.cursor = "";
+      });
+
+      map.on("click", "proposed-transmission-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const coords = pointCoords(f);
+        if (!coords) return;
+
+        const voltLabel = props.voltageKv ? `${escapeHtml(String(props.voltageKv))} kV · ` : "";
+        const rows = [
+          `<div style="opacity:.85; font-size:12px;">${voltLabel}${escapeHtml(props.developer || "")}</div>`,
+          props.status ? `<div style="opacity:.85; font-size:12px; margin-top:4px;">Status: ${escapeHtml(props.status)}</div>` : "",
+          props.inService ? `<div style="opacity:.85; font-size:12px;">${escapeHtml(props.inService)}</div>` : "",
+          props.blurb ? `<div style="opacity:.8; font-size:12px; margin-top:6px; line-height:1.5;">${escapeHtml(props.blurb)}</div>` : "",
+        ].join("");
+
+        const source =
+          props.sourceUrl && props.sourceLabel
+            ? `<div style="margin-top:8px;"><a href="${escapeHtml(props.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#f783ac; font-size:11px; text-decoration:underline;">Source: ${escapeHtml(props.sourceLabel)} ↗</a></div>`
+            : "";
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(coords)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:260px;">
+      <div style="font-weight:600; margin-bottom:2px;">${escapeHtml(props.name || "Proposed project")}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#f783ac; margin-bottom:6px;">Proposed · approximate location</div>
+      ${rows}
+      ${source}
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+
+      map.on("mouseenter", "proposed-transmission-layer", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "proposed-transmission-layer", () => {
         map.getCanvas().style.cursor = "";
       });
 
@@ -1254,6 +1330,24 @@ export default function MapView() {
     else map.once("load", apply);
   }, [substations, showSubstations]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    // Proposed-project data is static (loaded at init); just toggle visibility.
+    const apply = () => {
+      if (!map.getLayer("proposed-transmission-layer")) return;
+      map.setLayoutProperty(
+        "proposed-transmission-layer",
+        "visibility",
+        showProposed ? "visible" : "none"
+      );
+    };
+
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [showProposed]);
+
   // Fetch the latest NOAA daily smoke GeoJSON once on mount
   useEffect(() => {
     let cancelled = false;
@@ -1656,6 +1750,7 @@ export default function MapView() {
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
             { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
             { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
+            { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
             { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
             { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
           ].map((layer) => (
@@ -1705,6 +1800,13 @@ export default function MapView() {
               : ""}
           </div>
 
+          {showProposed && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Proposed projects are hand-curated markers at approximate areas —
+              tap one for its status and official source. Not surveyed routes.
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
@@ -1713,6 +1815,7 @@ export default function MapView() {
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
             {showSubstations ? `, ${substations.length} substations` : ""}
+            {showProposed ? `, ${PROPOSED_TRANSMISSION.length} proposed projects` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
           </div>
         </div>
