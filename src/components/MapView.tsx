@@ -80,6 +80,12 @@ function pointsToFeatureCollection(
         notes: d.notes ?? null,
         maxVolt: d.maxVolt ?? null,
         lines: d.lines ?? null,
+        generators: d.generators ?? null,
+        capacityKw: d.capacityKw ?? null,
+        no2: d.no2 ?? null,
+        permitUrl: d.permitUrl ?? null,
+        year: d.year ?? null,
+        county: d.county ?? null,
       },
       geometry: { type: "Point", coordinates: [d.lng, d.lat] },
     })),
@@ -143,6 +149,13 @@ type PointItem = {
   notes?: string | null;
   maxVolt?: number | null;
   lines?: number | null;
+  // Air-permit fields
+  generators?: number | null;
+  capacityKw?: number | null;
+  no2?: number | null;
+  permitUrl?: string | null;
+  county?: string | null;
+  year?: number | null;
 };
 
 type DailyConditionRow = {
@@ -197,6 +210,8 @@ export default function MapView() {
   const [showPowerPlants, setShowPowerPlants] = useState(false);
   const [showPowerLines, setShowPowerLines] = useState(false);
   const [showSubstations, setShowSubstations] = useState(false);
+  const [showProposedSubs, setShowProposedSubs] = useState(false);
+  const [showAirPermits, setShowAirPermits] = useState(false);
   const [showProposed, setShowProposed] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
@@ -206,6 +221,8 @@ export default function MapView() {
   const [powerPlants, setPowerPlants] = useState<PointItem[]>([]);
   const [powerLines, setPowerLines] = useState<GeoJSON.FeatureCollection | null>(null);
   const [substations, setSubstations] = useState<PointItem[]>([]);
+  const [proposedSubs, setProposedSubs] = useState<PointItem[]>([]);
+  const [airPermits, setAirPermits] = useState<PointItem[]>([]);
   const [proposed, setProposed] = useState<GeoJSON.FeatureCollection | null>(null);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
@@ -281,6 +298,8 @@ export default function MapView() {
       setShowPowerPlants(layerList.includes("power"));
       setShowPowerLines(layerList.includes("lines"));
       setShowSubstations(layerList.includes("substations"));
+      setShowProposedSubs(layerList.includes("propsubs"));
+      setShowAirPermits(layerList.includes("airpermits"));
       setShowProposed(layerList.includes("proposed"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
@@ -329,6 +348,8 @@ export default function MapView() {
     if (showPowerPlants) activeLayers.push("power");
     if (showPowerLines) activeLayers.push("lines");
     if (showSubstations) activeLayers.push("substations");
+    if (showProposedSubs) activeLayers.push("propsubs");
+    if (showAirPermits) activeLayers.push("airpermits");
     if (showProposed) activeLayers.push("proposed");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
@@ -341,7 +362,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -367,6 +388,8 @@ export default function MapView() {
         if (showPowerPlants) activeLayers.push("power");
         if (showPowerLines) activeLayers.push("lines");
         if (showSubstations) activeLayers.push("substations");
+        if (showProposedSubs) activeLayers.push("propsubs");
+        if (showAirPermits) activeLayers.push("airpermits");
         if (showProposed) activeLayers.push("proposed");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
@@ -388,7 +411,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -643,6 +666,57 @@ export default function MapView() {
         },
       });
       map.setLayoutProperty("proposed-transmission-layer", "visibility", "none");
+
+      // Proposed / newly-constructed substations (PEC). Diamond-like distinct
+      // marker: hollow ring so they read apart from existing substations.
+      map.addSource("proposed-subs", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "proposed-subs-layer",
+        type: "circle",
+        source: "proposed-subs",
+        paint: {
+          "circle-radius": 6,
+          "circle-color": [
+            "match",
+            ["get", "status"],
+            "Proposed", "#f06595",
+            "#9775fa",
+          ],
+          "circle-stroke-color": "#fff",
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.85,
+        },
+      });
+      map.setLayoutProperty("proposed-subs-layer", "visibility", "none");
+
+      // Diesel-generator air permits (VA DEQ via PEC). Sized by generator count.
+      map.addSource("air-permits", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "air-permits-layer",
+        type: "circle",
+        source: "air-permits",
+        paint: {
+          "circle-radius": [
+            "interpolate",
+            ["linear"],
+            ["coalesce", ["get", "generators"], 0],
+            0, 5,
+            50, 8,
+            200, 13,
+          ],
+          "circle-color": "#e8590c",
+          "circle-stroke-color": "#000",
+          "circle-stroke-width": 1,
+          "circle-opacity": 0.75,
+        },
+      });
+      map.setLayoutProperty("air-permits-layer", "visibility", "none");
 
       map.on("click", "data-centers-layer", (e) => {
         const f = e.features?.[0];
@@ -908,6 +982,65 @@ export default function MapView() {
         map.getCanvas().style.cursor = "";
       });
 
+      map.on("click", "proposed-subs-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const coords = pointCoords(f);
+        if (!coords) return;
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(coords)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:220px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.name ? escapeHtml(props.name) : "Substation"}</div>
+      ${props.status ? `<div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#f06595; margin-bottom:4px;">${escapeHtml(props.status)}</div>` : ""}
+      ${props.notes ? `<div style="opacity:.8; font-size:12px; line-height:1.5;">${escapeHtml(props.notes)}</div>` : ""}
+      <div style="opacity:.6; font-size:11px; margin-top:4px;">Source: ${props.source ? escapeHtml(props.source) : "PEC"}</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "proposed-subs-layer", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "proposed-subs-layer", () => { map.getCanvas().style.cursor = ""; });
+
+      map.on("click", "air-permits-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const coords = pointCoords(f);
+        if (!coords) return;
+
+        const rows = [
+          props.generators ? `<div style="opacity:.85;">Backup generators: ${escapeHtml(String(props.generators))}</div>` : "",
+          props.capacityKw ? `<div style="opacity:.85;">Rated capacity: ${escapeHtml(Math.round(Number(props.capacityKw) / 1000).toLocaleString())} MW</div>` : "",
+          props.no2 ? `<div style="opacity:.85;">Permitted NO₂: ${escapeHtml(String(props.no2))} tons/yr</div>` : "",
+          props.year ? `<div style="opacity:.6; font-size:11px;">Permit year: ${escapeHtml(String(props.year))}</div>` : "",
+        ].join("");
+        const link = props.permitUrl
+          ? `<div style="margin-top:8px;"><a href="${escapeHtml(props.permitUrl)}" target="_blank" rel="noopener noreferrer" style="color:#ffa94d; font-size:11px; text-decoration:underline;">DEQ permit document ↗</a></div>`
+          : "";
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(coords)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.name ? escapeHtml(props.name) : "Permitted site"}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#ffa94d; margin-bottom:6px;">Diesel generator air permit</div>
+      ${rows}
+      ${link}
+      <div style="opacity:.55; font-size:11px; margin-top:4px;">Source: ${props.source ? escapeHtml(props.source) : "VA DEQ"}</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "air-permits-layer", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "air-permits-layer", () => { map.getCanvas().style.cursor = ""; });
+
       // Smoke (daily) source starts empty; we'll set its data after we fetch the URL
       map.addSource("smoke-daily", {
         type: "geojson",
@@ -1001,7 +1134,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1323,6 +1456,32 @@ export default function MapView() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const apply = () => {
+      const source = map.getSource("proposed-subs") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(proposedSubs));
+      map.setLayoutProperty("proposed-subs-layer", "visibility", showProposedSubs ? "visible" : "none");
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [proposedSubs, showProposedSubs]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("air-permits") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(airPermits));
+      map.setLayoutProperty("air-permits-layer", "visibility", showAirPermits ? "visible" : "none");
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [airPermits, showAirPermits]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
 
     const apply = () => {
       const source = map.getSource("proposed-transmission") as mapboxgl.GeoJSONSource | undefined;
@@ -1512,6 +1671,22 @@ export default function MapView() {
       } else {
         setSubstations([]);
       }
+
+      if (showProposedSubs) {
+        setProposedSubs(
+          await fetchNearby("/api/proposed-substations/nearby", lat, lng, miles, "proposedSubstations")
+        );
+      } else {
+        setProposedSubs([]);
+      }
+
+      if (showAirPermits) {
+        setAirPermits(
+          await fetchNearby("/api/air-permits/nearby", lat, lng, miles, "airPermits")
+        );
+      } else {
+        setAirPermits([]);
+      }
     } catch (e) {
       setLayerError(e instanceof Error ? e.message : "Failed to load map layers");
     }
@@ -1539,7 +1714,7 @@ export default function MapView() {
     lat: number,
     lng: number,
     miles: number,
-    key: "facilities" | "plants" | "stations" | "substations",
+    key: "facilities" | "plants" | "stations" | "substations" | "proposedSubstations" | "airPermits",
     silent = false
   ): Promise<PointItem[]> {
     try {
@@ -1748,6 +1923,8 @@ export default function MapView() {
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
             { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
             { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
+            { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
+            { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
             { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
             { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
             { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
@@ -1805,6 +1982,13 @@ export default function MapView() {
             </div>
           )}
 
+          {showAirPermits && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Diesel-generator air permits are from Virginia DEQ (via PEC); marker
+              size scales with generator count. Tap for emissions and the permit.
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
@@ -1813,6 +1997,8 @@ export default function MapView() {
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
             {showSubstations ? `, ${substations.length} substations` : ""}
+            {showProposedSubs ? `, ${proposedSubs.length} proposed substations` : ""}
+            {showAirPermits ? `, ${airPermits.length} generator permits` : ""}
             {showProposed ? `, ${proposed?.features.length ?? 0} proposed-line segments` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
           </div>
