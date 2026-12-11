@@ -130,7 +130,6 @@ import Link from "next/link";
 import RecentChanges from "@/src/components/RecentChanges";
 import Sparkline from "@/src/components/Sparkline";
 import NearbyDecisions from "@/src/components/NearbyDecisions";
-import { PROPOSED_TRANSMISSION } from "@/lib/proposedTransmission";
 
 type PointItem = {
   id: string;
@@ -207,6 +206,7 @@ export default function MapView() {
   const [powerPlants, setPowerPlants] = useState<PointItem[]>([]);
   const [powerLines, setPowerLines] = useState<GeoJSON.FeatureCollection | null>(null);
   const [substations, setSubstations] = useState<PointItem[]>([]);
+  const [proposed, setProposed] = useState<GeoJSON.FeatureCollection | null>(null);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
 
@@ -622,31 +622,24 @@ export default function MapView() {
       });
       map.setLayoutProperty("substations-layer", "visibility", "none");
 
-      // Proposed transmission projects (curated). Static points at approximate
-      // project areas; a distinct marker so they read as "planned", not built.
+      // Proposed transmission projects — real route geometry digitized by PEC
+      // from PJM/Dominion filings. Drawn as a distinct dashed magenta line so it
+      // reads as "planned", not built. Data fetched per view.
       map.addSource("proposed-transmission", {
         type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: PROPOSED_TRANSMISSION.map((p) => ({
-            type: "Feature",
-            properties: { ...p },
-            geometry: { type: "Point", coordinates: [p.lng, p.lat] },
-          })),
-        },
+        data: { type: "FeatureCollection", features: [] },
       });
 
       map.addLayer({
         id: "proposed-transmission-layer",
-        type: "circle",
+        type: "line",
         source: "proposed-transmission",
+        layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "circle-radius": 8,
-          "circle-color": "#e64980",
-          "circle-stroke-color": "#fff",
-          "circle-stroke-width": 2,
-          "circle-stroke-opacity": 0.9,
-          "circle-opacity": 0.85,
+          "line-color": "#e64980",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1.6, 11, 3, 15, 5],
+          "line-dasharray": [2, 1.5],
+          "line-opacity": 0.95,
         },
       });
       map.setLayoutProperty("proposed-transmission-layer", "visibility", "none");
@@ -880,29 +873,26 @@ export default function MapView() {
         const f = e.features?.[0];
         if (!f) return;
         const props = f.properties ?? {};
-        const coords = pointCoords(f);
-        if (!coords) return;
 
-        const voltLabel = props.voltageKv ? `${escapeHtml(String(props.voltageKv))} kV · ` : "";
+        const voltLabel = props.voltage ? `${escapeHtml(String(props.voltage))} kV · ` : "";
         const rows = [
           `<div style="opacity:.85; font-size:12px;">${voltLabel}${escapeHtml(props.developer || "")}</div>`,
           props.status ? `<div style="opacity:.85; font-size:12px; margin-top:4px;">Status: ${escapeHtml(props.status)}</div>` : "",
           props.inService ? `<div style="opacity:.85; font-size:12px;">${escapeHtml(props.inService)}</div>` : "",
-          props.blurb ? `<div style="opacity:.8; font-size:12px; margin-top:6px; line-height:1.5;">${escapeHtml(props.blurb)}</div>` : "",
         ].join("");
 
         const source =
-          props.sourceUrl && props.sourceLabel
-            ? `<div style="margin-top:8px;"><a href="${escapeHtml(props.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#f783ac; font-size:11px; text-decoration:underline;">Source: ${escapeHtml(props.sourceLabel)} ↗</a></div>`
+          props.sourceUrl && props.source
+            ? `<div style="margin-top:8px;"><a href="${escapeHtml(props.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color:#f783ac; font-size:11px; text-decoration:underline;">Route source: ${escapeHtml(props.source)} ↗</a></div>`
             : "";
 
         new mapboxgl.Popup({ closeButton: true })
-          .setLngLat(coords)
+          .setLngLat(e.lngLat)
           .setHTML(
             `
     <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:260px;">
-      <div style="font-weight:600; margin-bottom:2px;">${escapeHtml(props.name || "Proposed project")}</div>
-      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#f783ac; margin-bottom:6px;">Proposed · approximate location</div>
+      <div style="font-weight:600; margin-bottom:2px;">${escapeHtml(props.project || "Proposed line")}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#f783ac; margin-bottom:6px;">Proposed route</div>
       ${rows}
       ${source}
     </div>
@@ -1011,7 +1001,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposed, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1334,9 +1324,10 @@ export default function MapView() {
     const map = mapRef.current;
     if (!map) return;
 
-    // Proposed-project data is static (loaded at init); just toggle visibility.
     const apply = () => {
-      if (!map.getLayer("proposed-transmission-layer")) return;
+      const source = map.getSource("proposed-transmission") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(proposed ?? { type: "FeatureCollection", features: [] });
       map.setLayoutProperty(
         "proposed-transmission-layer",
         "visibility",
@@ -1346,7 +1337,7 @@ export default function MapView() {
 
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
-  }, [showProposed]);
+  }, [proposed, showProposed]);
 
   // Fetch the latest NOAA daily smoke GeoJSON once on mount
   useEffect(() => {
@@ -1503,9 +1494,15 @@ export default function MapView() {
       }
 
       if (showPowerLines) {
-        setPowerLines(await fetchLines(lat, lng, miles));
+        setPowerLines(await fetchLines("/api/power-lines/nearby", lat, lng, miles));
       } else {
         setPowerLines(null);
+      }
+
+      if (showProposed) {
+        setProposed(await fetchLines("/api/proposed-lines/nearby", lat, lng, miles));
+      } else {
+        setProposed(null);
       }
 
       if (showSubstations) {
@@ -1521,17 +1518,18 @@ export default function MapView() {
   }
 
   async function fetchLines(
+    path: string,
     lat: number,
     lng: number,
     miles: number
   ): Promise<GeoJSON.FeatureCollection | null> {
     try {
-      const res = await fetch(`/api/power-lines/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+      const res = await fetch(`${path}?lat=${lat}&lng=${lng}&radius=${miles}`);
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json?.error ?? "Request failed");
       return (json.lines ?? null) as GeoJSON.FeatureCollection | null;
     } catch (e) {
-      setLayerError(e instanceof Error ? e.message : "Failed to load transmission lines");
+      setLayerError(e instanceof Error ? e.message : "Failed to load line layer");
       return null;
     }
   }
@@ -1802,8 +1800,8 @@ export default function MapView() {
 
           {showProposed && (
             <div className="text-xs opacity-55 leading-relaxed">
-              Proposed projects are hand-curated markers at approximate areas —
-              tap one for its status and official source. Not surveyed routes.
+              Proposed routes are digitized by the Piedmont Environmental Council
+              from PJM / Dominion filings. Tap a line for its project and source.
             </div>
           )}
 
@@ -1815,7 +1813,7 @@ export default function MapView() {
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
             {showSubstations ? `, ${substations.length} substations` : ""}
-            {showProposed ? `, ${PROPOSED_TRANSMISSION.length} proposed projects` : ""}
+            {showProposed ? `, ${proposed?.features.length ?? 0} proposed-line segments` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
           </div>
         </div>
