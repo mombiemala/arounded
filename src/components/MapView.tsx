@@ -78,6 +78,8 @@ function pointsToFeatureCollection(
         fuel: d.fuel ?? null,
         capacity: d.capacity ?? null,
         notes: d.notes ?? null,
+        maxVolt: d.maxVolt ?? null,
+        lines: d.lines ?? null,
       },
       geometry: { type: "Point", coordinates: [d.lng, d.lat] },
     })),
@@ -139,6 +141,8 @@ type PointItem = {
   fuel?: string | null;
   capacity?: string | null;
   notes?: string | null;
+  maxVolt?: number | null;
+  lines?: number | null;
 };
 
 type DailyConditionRow = {
@@ -191,12 +195,16 @@ export default function MapView() {
   const [showDataCenters, setShowDataCenters] = useState(true);
   const [showEpaFacilities, setShowEpaFacilities] = useState(false);
   const [showPowerPlants, setShowPowerPlants] = useState(false);
+  const [showPowerLines, setShowPowerLines] = useState(false);
+  const [showSubstations, setShowSubstations] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
 
   const [dataCenters, setDataCenters] = useState<PointItem[]>([]);
   const [epaFacilities, setEpaFacilities] = useState<PointItem[]>([]);
   const [powerPlants, setPowerPlants] = useState<PointItem[]>([]);
+  const [powerLines, setPowerLines] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [substations, setSubstations] = useState<PointItem[]>([]);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
 
@@ -269,6 +277,8 @@ export default function MapView() {
       setShowDataCenters(layerList.includes("datacenters"));
       setShowEpaFacilities(layerList.includes("epa"));
       setShowPowerPlants(layerList.includes("power"));
+      setShowPowerLines(layerList.includes("lines"));
+      setShowSubstations(layerList.includes("substations"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
     }
@@ -314,6 +324,8 @@ export default function MapView() {
     if (showDataCenters) activeLayers.push("datacenters");
     if (showEpaFacilities) activeLayers.push("epa");
     if (showPowerPlants) activeLayers.push("power");
+    if (showPowerLines) activeLayers.push("lines");
+    if (showSubstations) activeLayers.push("substations");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
 
@@ -325,7 +337,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showEpaFacilities, showPowerPlants, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -349,6 +361,8 @@ export default function MapView() {
         if (showDataCenters) activeLayers.push("datacenters");
         if (showEpaFacilities) activeLayers.push("epa");
         if (showPowerPlants) activeLayers.push("power");
+        if (showPowerLines) activeLayers.push("lines");
+        if (showSubstations) activeLayers.push("substations");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
 
@@ -369,7 +383,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -536,6 +550,73 @@ export default function MapView() {
       });
       map.setLayoutProperty("air-stations-layer", "visibility", "none");
 
+      // Transmission lines source + layer. Drawn beneath the point layers so
+      // facility/substation dots stay legible on top of the lines.
+      map.addSource("power-lines", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      map.addLayer(
+        {
+          id: "power-lines-layer",
+          type: "line",
+          source: "power-lines",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": [
+              "case",
+              ["==", ["get", "voltage"], null],
+              "#8d84a8",
+              [
+                "interpolate",
+                ["linear"],
+                ["get", "voltage"],
+                69, "#6a8cc7",
+                230, "#e0944a",
+                500, "#c0392b",
+              ],
+            ],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 1.8, 15, 3.5],
+            "line-opacity": 0.85,
+          },
+        },
+        "data-centers-layer"
+      );
+      map.setLayoutProperty("power-lines-layer", "visibility", "none");
+
+      // Substations source + layer (points, colored by max voltage).
+      map.addSource("substations", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      map.addLayer({
+        id: "substations-layer",
+        type: "circle",
+        source: "substations",
+        paint: {
+          "circle-radius": 5,
+          "circle-color": [
+            "case",
+            ["==", ["get", "maxVolt"], null],
+            "#b197d6",
+            [
+              "interpolate",
+              ["linear"],
+              ["get", "maxVolt"],
+              69, "#6a8cc7",
+              230, "#e0944a",
+              500, "#c0392b",
+            ],
+          ],
+          "circle-stroke-color": "#000",
+          "circle-stroke-width": 1,
+          "circle-opacity": 0.9,
+        },
+      });
+      map.setLayoutProperty("substations-layer", "visibility", "none");
+
       map.on("click", "data-centers-layer", (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -683,6 +764,84 @@ export default function MapView() {
         map.getCanvas().style.cursor = "";
       });
 
+      map.on("click", "power-lines-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const voltLabel = props.voltage
+          ? `${props.voltage} kV`
+          : props.voltClass
+          ? escapeHtml(props.voltClass)
+          : "Voltage n/a";
+        const connects =
+          props.from || props.to
+            ? `<div style="opacity:.85;">${escapeHtml(props.from || "?")} → ${escapeHtml(props.to || "?")}</div>`
+            : "";
+        const owner = props.owner
+          ? `<div style="opacity:.6; font-size:11px; margin-top:4px;">${escapeHtml(props.owner)}</div>`
+          : "";
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:240px;">
+      <div style="font-weight:600; margin-bottom:4px;">${voltLabel} transmission line</div>
+      ${connects}
+      ${props.status ? `<div style="opacity:.85; font-size:12px;">${escapeHtml(props.status)}</div>` : ""}
+      ${owner}
+      <div style="opacity:.5; font-size:11px; margin-top:4px;">Source: HIFLD</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+
+      map.on("mouseenter", "power-lines-layer", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "power-lines-layer", () => {
+        map.getCanvas().style.cursor = "";
+      });
+
+      map.on("click", "substations-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const coords = pointCoords(f);
+        if (!coords) return;
+
+        const detailRows = [
+          props.maxVolt ? `<div style="opacity:.85;">Max voltage: ${escapeHtml(String(props.maxVolt))} kV</div>` : "",
+          props.lines ? `<div style="opacity:.85;">Connected lines: ${escapeHtml(String(props.lines))}</div>` : "",
+          props.status ? `<div style="opacity:.85;">${escapeHtml(props.status)}</div>` : "",
+        ].join("");
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(coords)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:220px;">
+      <div style="font-weight:600; margin-bottom:4px;">
+        ${props.name ? escapeHtml(props.name) : "Substation"}
+      </div>
+      ${detailRows}
+      <div style="opacity:.6; font-size:11px; margin-top:4px;">
+        Source: ${props.source ? escapeHtml(props.source) : "HIFLD"}
+      </div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+
+      map.on("mouseenter", "substations-layer", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "substations-layer", () => {
+        map.getCanvas().style.cursor = "";
+      });
+
       // Smoke (daily) source starts empty; we'll set its data after we fetch the URL
       map.addSource("smoke-daily", {
         type: "geojson",
@@ -776,7 +935,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1057,6 +1216,44 @@ export default function MapView() {
     else map.once("load", apply);
   }, [airStations, showAirStations]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const apply = () => {
+      const source = map.getSource("power-lines") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(powerLines ?? { type: "FeatureCollection", features: [] });
+      map.setLayoutProperty(
+        "power-lines-layer",
+        "visibility",
+        showPowerLines ? "visible" : "none"
+      );
+    };
+
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [powerLines, showPowerLines]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const apply = () => {
+      const source = map.getSource("substations") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pointsToFeatureCollection(substations));
+      map.setLayoutProperty(
+        "substations-layer",
+        "visibility",
+        showSubstations ? "visible" : "none"
+      );
+    };
+
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [substations, showSubstations]);
+
   // Fetch the latest NOAA daily smoke GeoJSON once on mount
   useEffect(() => {
     let cancelled = false;
@@ -1210,8 +1407,38 @@ export default function MapView() {
       } else {
         setAirStations([]);
       }
+
+      if (showPowerLines) {
+        setPowerLines(await fetchLines(lat, lng, miles));
+      } else {
+        setPowerLines(null);
+      }
+
+      if (showSubstations) {
+        setSubstations(
+          await fetchNearby("/api/substations/nearby", lat, lng, miles, "substations")
+        );
+      } else {
+        setSubstations([]);
+      }
     } catch (e) {
       setLayerError(e instanceof Error ? e.message : "Failed to load map layers");
+    }
+  }
+
+  async function fetchLines(
+    lat: number,
+    lng: number,
+    miles: number
+  ): Promise<GeoJSON.FeatureCollection | null> {
+    try {
+      const res = await fetch(`/api/power-lines/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json?.error ?? "Request failed");
+      return (json.lines ?? null) as GeoJSON.FeatureCollection | null;
+    } catch (e) {
+      setLayerError(e instanceof Error ? e.message : "Failed to load transmission lines");
+      return null;
     }
   }
 
@@ -1220,7 +1447,7 @@ export default function MapView() {
     lat: number,
     lng: number,
     miles: number,
-    key: "facilities" | "plants" | "stations",
+    key: "facilities" | "plants" | "stations" | "substations",
     silent = false
   ): Promise<PointItem[]> {
     try {
@@ -1427,6 +1654,8 @@ export default function MapView() {
             { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
             { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
+            { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
+            { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
             { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
             { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
           ].map((layer) => (
@@ -1482,6 +1711,8 @@ export default function MapView() {
             {dataCenters.length} data centers in view
             {showEpaFacilities ? `, ${epaFacilities.length} EPA facilities` : ""}
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
+            {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
+            {showSubstations ? `, ${substations.length} substations` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
           </div>
         </div>
