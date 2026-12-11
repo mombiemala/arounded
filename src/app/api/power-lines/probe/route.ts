@@ -10,12 +10,11 @@ export const maxDuration = 45;
 const BBOX = { xmin: -77.95, ymin: 38.75, xmax: -77.15, ymax: 39.45, spatialReference: { wkid: 4326 } };
 
 const CANDIDATES: { kind: string; url: string }[] = [
+  // Confirmed live (kept as control)
   { kind: "lines", url: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/US_Electric_Power_Transmission_Lines/FeatureServer/0" },
-  { kind: "lines", url: "https://services2.arcgis.com/LYMgRMwHfrWWEg3s/arcgis/rest/services/HIFLD_US_Electric_Power_Transmission_Lines/FeatureServer/0" },
-  { kind: "lines", url: "https://maps.nccs.nasa.gov/mapping/rest/services/hifld_open/energy/FeatureServer/21" },
+  // Substation candidates to verify
+  { kind: "substations", url: "https://services.arcgis.com/G4S1dGvn7PIgYd6Y/arcgis/rest/services/HIFLD_electric_power_substations/FeatureServer/0" },
   { kind: "substations", url: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/Electric_Substations/FeatureServer/0" },
-  { kind: "substations", url: "https://services5.arcgis.com/caWDr9qv9f34KIAZ/arcgis/rest/services/ElectricSubstations/FeatureServer/0" },
-  { kind: "substations", url: "https://maps.nccs.nasa.gov/mapping/rest/services/hifld_open/energy/FeatureServer/20" },
 ];
 
 async function fetchJson(url: string, ms = 9000): Promise<{ status: number; json: unknown } | { error: string }> {
