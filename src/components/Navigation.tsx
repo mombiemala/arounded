@@ -10,6 +10,7 @@ const NAV_LINKS: [string, string][] = [
   ["/map", "Map"],
   ["/decisions", "Decisions"],
   ["/near", "Look up an address"],
+  ["/report", "Report an impact"],
   ["/about", "About"],
 ];
 
