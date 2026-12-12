@@ -136,6 +136,15 @@ import Link from "next/link";
 import RecentChanges from "@/src/components/RecentChanges";
 import Sparkline from "@/src/components/Sparkline";
 import NearbyDecisions from "@/src/components/NearbyDecisions";
+import { IMPACT_CATEGORIES, categoryColor, categoryLabel, SEVERITY_LABEL, type ImpactReport } from "@/lib/impactReports";
+
+// Mapbox "match" expression: category -> color.
+const REPORT_COLOR_MATCH: (string | string[])[] = [
+  "match",
+  ["get", "category"],
+  ...IMPACT_CATEGORIES.flatMap((c) => [c.value, c.color]),
+  "#868e96",
+];
 
 type PointItem = {
   id: string;
@@ -214,6 +223,7 @@ export default function MapView() {
   const [showProposedSubs, setShowProposedSubs] = useState(false);
   const [showAirPermits, setShowAirPermits] = useState(false);
   const [showProposed, setShowProposed] = useState(false);
+  const [showReports, setShowReports] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
 
@@ -225,6 +235,7 @@ export default function MapView() {
   const [proposedSubs, setProposedSubs] = useState<PointItem[]>([]);
   const [airPermits, setAirPermits] = useState<PointItem[]>([]);
   const [proposed, setProposed] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [reports, setReports] = useState<ImpactReport[]>([]);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
 
@@ -303,6 +314,7 @@ export default function MapView() {
       setShowProposedSubs(layerList.includes("propsubs"));
       setShowAirPermits(layerList.includes("airpermits"));
       setShowProposed(layerList.includes("proposed"));
+      setShowReports(layerList.includes("reports"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
     }
@@ -354,6 +366,7 @@ export default function MapView() {
     if (showProposedSubs) activeLayers.push("propsubs");
     if (showAirPermits) activeLayers.push("airpermits");
     if (showProposed) activeLayers.push("proposed");
+    if (showReports) activeLayers.push("reports");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
 
@@ -365,7 +378,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -395,6 +408,7 @@ export default function MapView() {
         if (showProposedSubs) activeLayers.push("propsubs");
         if (showAirPermits) activeLayers.push("airpermits");
         if (showProposed) activeLayers.push("proposed");
+        if (showReports) activeLayers.push("reports");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
 
@@ -415,7 +429,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -749,6 +763,25 @@ export default function MapView() {
       });
       map.setLayoutProperty("air-permits-layer", "visibility", "none");
 
+      // Resident reports (approved) — colored by category, sized by severity.
+      map.addSource("resident-reports", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "resident-reports-layer",
+        type: "circle",
+        source: "resident-reports",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "severity"], 2], 1, 5, 3, 9],
+          "circle-color": REPORT_COLOR_MATCH as unknown as mapboxgl.ExpressionSpecification,
+          "circle-stroke-color": "#fff",
+          "circle-stroke-width": 1.5,
+          "circle-opacity": 0.9,
+        },
+      });
+      map.setLayoutProperty("resident-reports-layer", "visibility", "none");
+
       map.on("click", "data-centers-layer", (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -1072,6 +1105,35 @@ export default function MapView() {
       map.on("mouseenter", "air-permits-layer", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "air-permits-layer", () => { map.getCanvas().style.cursor = ""; });
 
+      map.on("click", "resident-reports-layer", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const coords = pointCoords(f);
+        if (!coords) return;
+        const sev = Number(props.severity);
+        const date = props.created_at
+          ? new Date(String(props.created_at)).toLocaleDateString("en-US", { month: "short", year: "numeric" })
+          : "";
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(coords)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:${props.catColor || "#e64980"}; margin-bottom:6px;">
+        Resident report${props.catLabel ? ` · ${escapeHtml(props.catLabel)}` : ""}${props.sevLabel ? ` · ${escapeHtml(props.sevLabel)}` : ""}
+      </div>
+      ${props.description ? `<div style="opacity:.9; font-size:12px; line-height:1.5;">${escapeHtml(props.description)}</div>` : ""}
+      <div style="opacity:.5; font-size:11px; margin-top:6px;">A neighbor's account${date ? ` · ${escapeHtml(date)}` : ""}${sev ? "" : ""}</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "resident-reports-layer", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "resident-reports-layer", () => { map.getCanvas().style.cursor = ""; });
+
       // Smoke (daily) source starts empty; we'll set its data after we fetch the URL
       map.addSource("smoke-daily", {
         type: "geojson",
@@ -1165,7 +1227,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1516,6 +1578,34 @@ export default function MapView() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const apply = () => {
+      const source = map.getSource("resident-reports") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData({
+        type: "FeatureCollection",
+        features: reports.map((r) => ({
+          type: "Feature" as const,
+          properties: {
+            category: r.category,
+            catColor: categoryColor(r.category),
+            catLabel: categoryLabel(r.category),
+            severity: r.severity,
+            sevLabel: SEVERITY_LABEL[r.severity] ?? null,
+            description: r.description ?? null,
+            created_at: r.created_at,
+          },
+          geometry: { type: "Point" as const, coordinates: [r.lng, r.lat] },
+        })),
+      });
+      map.setLayoutProperty("resident-reports-layer", "visibility", showReports ? "visible" : "none");
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [reports, showReports]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
 
     const apply = () => {
       const source = map.getSource("proposed-transmission") as mapboxgl.GeoJSONSource | undefined;
@@ -1722,6 +1812,18 @@ export default function MapView() {
         );
       } else {
         setAirPermits([]);
+      }
+
+      if (showReports) {
+        try {
+          const res = await fetch(`/api/impact-reports/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setReports(res.ok && json.ok ? ((json.reports ?? []) as ImpactReport[]) : []);
+        } catch {
+          setReports([]);
+        }
+      } else {
+        setReports([]);
       }
     } catch (e) {
       setLayerError(e instanceof Error ? e.message : "Failed to load map layers");
@@ -1963,6 +2065,7 @@ export default function MapView() {
             { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
             { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
             { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
+            { color: "#fa5252", label: "Resident reports", checked: showReports, set: setShowReports },
             { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
             { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
           ].map((layer) => (
@@ -2026,6 +2129,13 @@ export default function MapView() {
             </div>
           )}
 
+          {showReports && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Resident reports are neighbors&apos; first-hand accounts (moderated, not verified).{" "}
+              <Link href="/report" className="text-brand hover:text-brand-strong">Report an impact →</Link>
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
@@ -2037,6 +2147,7 @@ export default function MapView() {
             {showProposedSubs ? `, ${proposedSubs.length} proposed substations` : ""}
             {showAirPermits ? `, ${airPermits.length} generator permits` : ""}
             {showProposed ? `, ${proposed?.features.length ?? 0} proposed-line segments` : ""}
+            {showReports ? `, ${reports.length} resident reports` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
           </div>
         </div>

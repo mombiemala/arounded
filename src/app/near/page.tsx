@@ -23,6 +23,7 @@ import {
   EVENT_TYPE_LABEL,
   type CivicEvent,
 } from "@/lib/civicEvents";
+import { categoryLabel } from "@/lib/impactReports";
 
 const RADII = [3, 5, 10] as const;
 const DEFAULT_RADIUS = 5;
@@ -148,6 +149,7 @@ function NearInner() {
   const [events, setEvents] = useState<CivicEvent[]>([]);
   const [gen, setGen] = useState<Generators | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
+  const [reports, setReports] = useState<{ count: number; top: string | null }>({ count: 0, top: null });
   const [extras, setExtras] = useState<{ facilities: number; plants: number } | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -196,7 +198,7 @@ function NearInner() {
     const [lng, lat] = place.center;
     const q = `lat=${lat}&lng=${lng}&radius=${radius}`;
     (async () => {
-      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes] = await Promise.all([
+      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes, repRes] = await Promise.all([
         dataCentersNear(lat, lng, radius),
         fetchAirQuality(lat, lng).catch(() => null),
         getJson(`/api/civic-events/nearby?lat=${lat}&lng=${lng}&radius=${DECISIONS_RADIUS}`),
@@ -206,6 +208,7 @@ function NearInner() {
         getJson(`/api/proposed-lines/nearby?${q}`),
         getJson(`/api/facilities/nearby?${q}`),
         getJson(`/api/power-plants/nearby?${q}`),
+        getJson(`/api/impact-reports/nearby?${q}`),
       ]);
       if (cancelled) return;
       setDc(d);
@@ -228,6 +231,12 @@ function NearInner() {
         facilities: ((facRes.facilities ?? []) as unknown[]).length,
         plants: ((ppRes.plants ?? []) as unknown[]).length,
       });
+
+      const repRows = (repRes.reports ?? []) as { category?: string }[];
+      const counts = new Map<string, number>();
+      for (const r of repRows) if (r.category) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+      const top = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+      setReports({ count: repRows.length, top });
 
       const up = (((evRes.events ?? []) as CivicEvent[]))
         .filter((e) => (daysUntil(eventTarget(e)) ?? 0) >= 0)
@@ -388,6 +397,22 @@ function NearInner() {
                     </div>
                   </div>
                 )}
+
+                {/* Resident reports */}
+                <div className="p-6">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Resident reports</div>
+                  {reports.count > 0 ? (
+                    <p className="text-sm leading-relaxed">
+                      <span className="font-semibold">{reports.count}</span> neighbor{reports.count === 1 ? " has" : "s have"} reported impacts within {radius} mi
+                      {reports.top ? <> — most often <span className="font-medium">{categoryLabel(reports.top).toLowerCase()}</span></> : null}.{" "}
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=datacenters,reports`} className="text-brand/90 hover:text-brand">See them on the map</Link>.
+                    </p>
+                  ) : (
+                    <p className="text-sm opacity-70">
+                      No resident reports here yet. <Link href="/report" className="text-brand/90 hover:text-brand">Be the first to add one</Link> — noise, air, light, traffic, or health.
+                    </p>
+                  )}
+                </div>
 
                 {/* Upcoming decisions */}
                 {events.length > 0 && (
