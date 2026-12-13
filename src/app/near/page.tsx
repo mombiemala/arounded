@@ -70,6 +70,12 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
 type Generators = { sites: number; units: number; no2: number };
 type Grid = { substations: number; proposedSubstations: number; proposedProjects: string[] };
 
+function fmtSqft(sf: number): string | undefined {
+  if (!sf || sf <= 0) return undefined;
+  if (sf >= 1_000_000) return `${(sf / 1_000_000).toFixed(1)}M sq ft`;
+  return `${Math.round(sf / 1000).toLocaleString()}K sq ft`;
+}
+
 function encodePlace(p: PlaceHit): string {
   return `${p.center[1].toFixed(4)},${p.center[0].toFixed(4)},${encodeURIComponent(p.place_name)}`;
 }
@@ -150,6 +156,7 @@ function NearInner() {
   const [gen, setGen] = useState<Generators | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [reports, setReports] = useState<{ count: number; top: string | null }>({ count: 0, top: null });
+  const [county, setCounty] = useState<{ existing: number; proposed: number; existingSf: number; proposedSf: number; acres: number } | null>(null);
   const [extras, setExtras] = useState<{ facilities: number; plants: number } | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -198,7 +205,7 @@ function NearInner() {
     const [lng, lat] = place.center;
     const q = `lat=${lat}&lng=${lng}&radius=${radius}`;
     (async () => {
-      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes, repRes] = await Promise.all([
+      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes, repRes, cdcRes] = await Promise.all([
         dataCentersNear(lat, lng, radius),
         fetchAirQuality(lat, lng).catch(() => null),
         getJson(`/api/civic-events/nearby?lat=${lat}&lng=${lng}&radius=${DECISIONS_RADIUS}`),
@@ -209,6 +216,7 @@ function NearInner() {
         getJson(`/api/facilities/nearby?${q}`),
         getJson(`/api/power-plants/nearby?${q}`),
         getJson(`/api/impact-reports/nearby?${q}`),
+        getJson(`/api/county-data-centers/nearby?${q}`),
       ]);
       if (cancelled) return;
       setDc(d);
@@ -237,6 +245,20 @@ function NearInner() {
       for (const r of repRows) if (r.category) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
       const top = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
       setReports({ count: repRows.length, top });
+
+      const countyFeats = ((cdcRes.parcels as { features?: { properties?: { category?: string; sqft?: number | null; acres?: number | null } }[] } | undefined)?.features ?? []);
+      if (countyFeats.length > 0) {
+        let existing = 0, proposed = 0, existingSf = 0, proposedSf = 0, acres = 0;
+        for (const f of countyFeats) {
+          const p = f.properties ?? {};
+          acres += p.acres ?? 0;
+          if (p.category === "Proposed") { proposed++; proposedSf += p.sqft ?? 0; }
+          else { existing++; existingSf += p.sqft ?? 0; }
+        }
+        setCounty({ existing, proposed, existingSf, proposedSf, acres });
+      } else {
+        setCounty(null);
+      }
 
       const up = (((evRes.events ?? []) as CivicEvent[]))
         .filter((e) => (daysUntil(eventTarget(e)) ?? 0) >= 0)
@@ -340,6 +362,22 @@ function NearInner() {
                     </div>
                   )}
                 </div>
+
+                {/* Loudoun County official parcels */}
+                {county && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Loudoun County (official)</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <StatTile value={String(county.existing)} label="Existing parcels" sub={fmtSqft(county.existingSf)} color="#e0a43f" />
+                      <StatTile value={String(county.proposed)} label="Proposed parcels" sub={fmtSqft(county.proposedSf)} color="#e64980" />
+                      <StatTile value={Math.round(county.acres).toLocaleString()} label="Acres" sub="data-center land" />
+                    </div>
+                    <p className="text-[11px] opacity-50 mt-3 leading-relaxed">
+                      Loudoun County&apos;s official parcel data (updated ~every 6 months).{" "}
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=countydc`} className="text-brand/90 hover:text-brand">See the parcels</Link>.
+                    </p>
+                  </div>
+                )}
 
                 {/* Backup-generator emissions */}
                 {gen && gen.sites > 0 && (
