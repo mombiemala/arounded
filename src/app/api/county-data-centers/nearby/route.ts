@@ -5,12 +5,16 @@ export const maxDuration = 30;
 
 // Loudoun County's OFFICIAL data-center layer — the parcels behind the county's
 // public "Existing & Potential Data Centers" dashboard, updated roughly every 6
-// months. Polygons carry a status (built / under construction / approved / in
-// administrative or legislative process). Public county ArcGIS FeatureServer.
+// months. Polygons carry Category (Existing / Proposed), a granular PlanStatus
+// (Built, Under Construction, Approved, In Administrative Process, In
+// Legislative Process), owner, acreage, and square footage. Public county
+// ArcGIS FeatureServer, queried per view by bbox and lightly simplified.
 const QUERY_URL =
   "https://services1.arcgis.com/MxjRokvPm7bjslyR/arcgis/rest/services/Data_Center_Parcels/FeatureServer/0/query";
 
 const MAX_RADIUS_MILES = 25;
+const OUT_FIELDS =
+  "Category,Subcategory,PlanStatus,Owner,UseDisplay,GIS_Acres,TotalSFPerEntry,Zoning,ElectionDistrict,ZoningCaseNumbers,ProjectID";
 
 function toNumber(value: unknown): number | null {
   if (value == null) return null;
@@ -18,10 +22,10 @@ function toNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-// Find a property whose key matches a pattern (county field names vary).
-function pick(props: Record<string, unknown>, re: RegExp): unknown {
-  const key = Object.keys(props).find((k) => re.test(k));
-  return key ? props[key] : null;
+function titleize(value: unknown): string | null {
+  const s = value == null ? "" : String(value).replace(/\\/g, "").trim();
+  if (!s) return null;
+  return s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(Llc|Lp|Iad)\b/g, (m) => m.toUpperCase());
 }
 
 type GeoFeature = { type: "Feature"; properties: Record<string, unknown> | null; geometry: unknown };
@@ -47,10 +51,11 @@ export async function GET(request: Request) {
     inSR: "4326",
     outSR: "4326",
     spatialRel: "esriSpatialRelIntersects",
-    outFields: "*",
+    outFields: OUT_FIELDS,
     returnGeometry: "true",
     geometryPrecision: "5",
-    resultRecordCount: "1000",
+    maxAllowableOffset: "0.00008", // ~9 m; simplifies parcel outlines to keep payload small
+    resultRecordCount: "1500",
     f: "geojson",
   });
 
@@ -61,30 +66,32 @@ export async function GET(request: Request) {
     });
     if (!res.ok) throw new Error(`Loudoun County request failed (${res.status})`);
     const data: { features?: GeoFeature[] } = await res.json();
-    const features = data.features ?? [];
 
     const parcels = {
       type: "FeatureCollection" as const,
-      features: features
+      features: (data.features ?? [])
         .filter((f) => f.geometry != null)
         .map((f) => {
           const p = f.properties ?? {};
+          const sf = toNumber(p.TotalSFPerEntry);
           return {
             type: "Feature" as const,
             properties: {
-              status: pick(p, /status|phase|category/i),
-              name: pick(p, /name|project|site|owner|address/i),
+              category: typeof p.Category === "string" ? p.Category : null, // Existing | Proposed
+              status: typeof p.PlanStatus === "string" ? p.PlanStatus : (typeof p.Subcategory === "string" ? p.Subcategory : null),
+              name: titleize(p.Owner) ?? (typeof p.UseDisplay === "string" ? p.UseDisplay : "Data center"),
+              acres: toNumber(p.GIS_Acres),
+              sqft: sf,
+              zoning: typeof p.Zoning === "string" ? p.Zoning : null,
+              district: typeof p.ElectionDistrict === "string" ? p.ElectionDistrict : null,
+              cases: typeof p.ZoningCaseNumbers === "string" ? p.ZoningCaseNumbers : null,
             },
             geometry: f.geometry,
           };
         }),
     };
 
-    // Expose the raw schema on the first feature so we can map fields exactly.
-    const sampleFields = features[0]?.properties ? Object.keys(features[0].properties) : [];
-    const sample = features[0]?.properties ?? null;
-
-    return NextResponse.json({ ok: true, parcels, sampleFields, sample });
+    return NextResponse.json({ ok: true, parcels });
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : "Unexpected error" }, { status: 502 });
   }
