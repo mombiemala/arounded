@@ -225,6 +225,7 @@ export default function MapView() {
   const [showAirPermits, setShowAirPermits] = useState(false);
   const [showProposed, setShowProposed] = useState(false);
   const [showCountySubs, setShowCountySubs] = useState(false);
+  const [showDcZoning, setShowDcZoning] = useState(false);
   const [showReports, setShowReports] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
@@ -239,6 +240,7 @@ export default function MapView() {
   const [proposed, setProposed] = useState<GeoJSON.FeatureCollection | null>(null);
   const [countyDc, setCountyDc] = useState<GeoJSON.FeatureCollection | null>(null);
   const [countySubs, setCountySubs] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [dcZoning, setDcZoning] = useState<GeoJSON.FeatureCollection | null>(null);
   const [reports, setReports] = useState<ImpactReport[]>([]);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
@@ -320,6 +322,7 @@ export default function MapView() {
       setShowAirPermits(layerList.includes("airpermits"));
       setShowProposed(layerList.includes("proposed"));
       setShowCountySubs(layerList.includes("countysubs"));
+      setShowDcZoning(layerList.includes("dczoning"));
       setShowReports(layerList.includes("reports"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
@@ -374,6 +377,7 @@ export default function MapView() {
     if (showAirPermits) activeLayers.push("airpermits");
     if (showProposed) activeLayers.push("proposed");
     if (showCountySubs) activeLayers.push("countysubs");
+    if (showDcZoning) activeLayers.push("dczoning");
     if (showReports) activeLayers.push("reports");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
@@ -386,7 +390,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -418,6 +422,7 @@ export default function MapView() {
         if (showAirPermits) activeLayers.push("airpermits");
         if (showProposed) activeLayers.push("proposed");
         if (showCountySubs) activeLayers.push("countysubs");
+        if (showDcZoning) activeLayers.push("dczoning");
         if (showReports) activeLayers.push("reports");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
@@ -439,7 +444,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -514,6 +519,28 @@ export default function MapView() {
           "circle-opacity": 0.95,
         },
       });
+
+      // Data-center zoning overlay — districts where data centers are allowed by
+      // Special Exception. A broad area tint, added first so it sits at the very
+      // bottom, beneath every parcel and point layer.
+      map.addSource("dc-zoning", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "dc-zoning-fill",
+        type: "fill",
+        source: "dc-zoning",
+        paint: { "fill-color": "#0b7285", "fill-opacity": 0.14 },
+      });
+      map.addLayer({
+        id: "dc-zoning-line",
+        type: "line",
+        source: "dc-zoning",
+        paint: { "line-color": "#0b7285", "line-width": 1, "line-opacity": 0.5, "line-dasharray": [2, 1.5] },
+      });
+      map.setLayoutProperty("dc-zoning-fill", "visibility", "none");
+      map.setLayoutProperty("dc-zoning-line", "visibility", "none");
 
       // Loudoun County official data-center parcels (polygons). Added first so
       // the fill sits beneath every point/heat layer. Colored by Category.
@@ -919,6 +946,28 @@ export default function MapView() {
       map.on("mouseleave", "data-centers-layer", () => {
         map.getCanvas().style.cursor = "";
       });
+
+      map.on("click", "dc-zoning-fill", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const desc = props.desc ? `<div style="opacity:.8; font-size:12px; margin-top:6px; line-height:1.5;">${escapeHtml(String(props.desc).slice(0, 220))}</div>` : "";
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.name ? escapeHtml(props.name) : "Zoning district"}${props.zone ? ` (${escapeHtml(props.zone)})` : ""}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#3bc9db; margin-bottom:2px;">Data centers allowed by special exception</div>
+      ${desc}
+      <div style="opacity:.5; font-size:11px; margin-top:6px;">Source: Loudoun County zoning</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "dc-zoning-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "dc-zoning-fill", () => { map.getCanvas().style.cursor = ""; });
 
       map.on("click", "county-dc-fill", (e) => {
         const f = e.features?.[0];
@@ -1353,7 +1402,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1579,6 +1628,21 @@ export default function MapView() {
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
   }, [dataCenters, showDataCenters, showHeat]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("dc-zoning") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(dcZoning ?? { type: "FeatureCollection", features: [] });
+      const vis = showDcZoning ? "visible" : "none";
+      if (map.getLayer("dc-zoning-fill")) map.setLayoutProperty("dc-zoning-fill", "visibility", vis);
+      if (map.getLayer("dc-zoning-line")) map.setLayoutProperty("dc-zoning-line", "visibility", vis);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [dcZoning, showDcZoning]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1912,6 +1976,18 @@ export default function MapView() {
         setCountySubs(null);
       }
 
+      if (showDcZoning) {
+        try {
+          const res = await fetch(`/api/dc-zoning/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setDcZoning(res.ok && json.ok ? ((json.zones ?? null) as GeoJSON.FeatureCollection) : null);
+        } catch {
+          setDcZoning(null);
+        }
+      } else {
+        setDcZoning(null);
+      }
+
       // Data centers feed both the dots and the heatmap, so load them when
       // either is on.
       if (showDataCenters || showHeat) {
@@ -2238,6 +2314,7 @@ export default function MapView() {
           {[
             { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
             { color: "#e0a43f", label: "Data centers (county)", checked: showCountyDc, set: setShowCountyDc },
+            { color: "#0b7285", label: "Data-center zoning (SPEX)", checked: showDcZoning, set: setShowDcZoning },
             { color: "#fd8d3c", label: "Data center heat", checked: showHeat, set: setShowHeat },
             { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
@@ -2332,12 +2409,20 @@ export default function MapView() {
             </div>
           )}
 
+          {showDcZoning && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Shaded areas are Loudoun zoning districts where a data center can be proposed by special
+              exception (county criterion). Tap one for the district and its description.
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
             {dataCenters.length} data centers in view
             {showCountyDc ? `, ${countyDc?.features.length ?? 0} county parcels` : ""}
             {showCountySubs ? `, ${countySubs?.features.length ?? 0} county substations` : ""}
+            {showDcZoning ? `, ${dcZoning?.features.length ?? 0} SPEX zoning areas` : ""}
             {showEpaFacilities ? `, ${epaFacilities.length} EPA facilities` : ""}
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
