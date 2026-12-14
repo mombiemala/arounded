@@ -224,6 +224,7 @@ export default function MapView() {
   const [showProposedSubs, setShowProposedSubs] = useState(false);
   const [showAirPermits, setShowAirPermits] = useState(false);
   const [showProposed, setShowProposed] = useState(false);
+  const [showCountySubs, setShowCountySubs] = useState(false);
   const [showReports, setShowReports] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
@@ -237,6 +238,7 @@ export default function MapView() {
   const [airPermits, setAirPermits] = useState<PointItem[]>([]);
   const [proposed, setProposed] = useState<GeoJSON.FeatureCollection | null>(null);
   const [countyDc, setCountyDc] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [countySubs, setCountySubs] = useState<GeoJSON.FeatureCollection | null>(null);
   const [reports, setReports] = useState<ImpactReport[]>([]);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
@@ -317,6 +319,7 @@ export default function MapView() {
       setShowProposedSubs(layerList.includes("propsubs"));
       setShowAirPermits(layerList.includes("airpermits"));
       setShowProposed(layerList.includes("proposed"));
+      setShowCountySubs(layerList.includes("countysubs"));
       setShowReports(layerList.includes("reports"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
@@ -370,6 +373,7 @@ export default function MapView() {
     if (showProposedSubs) activeLayers.push("propsubs");
     if (showAirPermits) activeLayers.push("airpermits");
     if (showProposed) activeLayers.push("proposed");
+    if (showCountySubs) activeLayers.push("countysubs");
     if (showReports) activeLayers.push("reports");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
@@ -382,7 +386,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -413,6 +417,7 @@ export default function MapView() {
         if (showProposedSubs) activeLayers.push("propsubs");
         if (showAirPermits) activeLayers.push("airpermits");
         if (showProposed) activeLayers.push("proposed");
+        if (showCountySubs) activeLayers.push("countysubs");
         if (showReports) activeLayers.push("reports");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
@@ -434,7 +439,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -537,6 +542,34 @@ export default function MapView() {
       });
       map.setLayoutProperty("county-dc-fill", "visibility", "none");
       map.setLayoutProperty("county-dc-line", "visibility", "none");
+
+      // Loudoun County official substation parcels. Violet = existing, teal =
+      // proposed. Beneath the point layers.
+      map.addSource("county-subs", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "county-subs-fill",
+        type: "fill",
+        source: "county-subs",
+        paint: {
+          "fill-color": ["match", ["get", "category"], "Proposed", "#0c8599", "#7048e8"],
+          "fill-opacity": 0.4,
+        },
+      });
+      map.addLayer({
+        id: "county-subs-line",
+        type: "line",
+        source: "county-subs",
+        paint: {
+          "line-color": ["match", ["get", "category"], "Proposed", "#0c8599", "#7048e8"],
+          "line-width": 1.3,
+          "line-opacity": 0.95,
+        },
+      });
+      map.setLayoutProperty("county-subs-fill", "visibility", "none");
+      map.setLayoutProperty("county-subs-line", "visibility", "none");
 
       // Data centers source + layer
       map.addSource("data-centers", {
@@ -917,6 +950,36 @@ export default function MapView() {
       map.on("mouseenter", "county-dc-fill", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "county-dc-fill", () => { map.getCanvas().style.cursor = ""; });
 
+      map.on("click", "county-subs-fill", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const proposed = props.category === "Proposed";
+        const col = proposed ? "#3bc9db" : "#9775fa";
+        const rows = [
+          props.status ? `<div style="opacity:.85;">${escapeHtml(props.status)}</div>` : "",
+          props.acres ? `<div style="opacity:.85;">${escapeHtml(Number(props.acres).toFixed(1))} acres</div>` : "",
+          props.application ? `<div style="opacity:.6; font-size:11px;">Application: ${escapeHtml(props.application)}</div>` : "",
+          props.zoning ? `<div style="opacity:.6; font-size:11px;">Zoning: ${escapeHtml(props.zoning)}${props.district ? ` · ${escapeHtml(props.district)}` : ""}</div>` : "",
+        ].join("");
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:240px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.name ? escapeHtml(props.name) : "Substation"}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:${col}; margin-bottom:6px;">${proposed ? "Proposed" : "Existing"} substation · Loudoun County</div>
+      ${rows}
+      <div style="opacity:.5; font-size:11px; margin-top:4px;">Source: Loudoun County GIS</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "county-subs-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "county-subs-fill", () => { map.getCanvas().style.cursor = ""; });
+
       map.on("mouseenter", "epa-facilities-layer", () => {
         map.getCanvas().style.cursor = "pointer";
       });
@@ -1290,7 +1353,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showReports, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showReports, showAirStations]);
 
   useEffect(() => {
     const run = async () => {
@@ -1531,6 +1594,21 @@ export default function MapView() {
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
   }, [countyDc, showCountyDc]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("county-subs") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(countySubs ?? { type: "FeatureCollection", features: [] });
+      const vis = showCountySubs ? "visible" : "none";
+      if (map.getLayer("county-subs-fill")) map.setLayoutProperty("county-subs-fill", "visibility", vis);
+      if (map.getLayer("county-subs-line")) map.setLayoutProperty("county-subs-line", "visibility", vis);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [countySubs, showCountySubs]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1820,6 +1898,18 @@ export default function MapView() {
         }
       } else {
         setCountyDc(null);
+      }
+
+      if (showCountySubs) {
+        try {
+          const res = await fetch(`/api/county-substations/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setCountySubs(res.ok && json.ok ? ((json.substations ?? null) as GeoJSON.FeatureCollection) : null);
+        } catch {
+          setCountySubs(null);
+        }
+      } else {
+        setCountySubs(null);
       }
 
       // Data centers feed both the dots and the heatmap, so load them when
@@ -2153,6 +2243,7 @@ export default function MapView() {
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
             { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
             { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
+            { color: "#7048e8", label: "Substations (county)", checked: showCountySubs, set: setShowCountySubs },
             { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
             { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
             { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
@@ -2234,11 +2325,19 @@ export default function MapView() {
             </div>
           )}
 
+          {showCountySubs && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              County substations are Loudoun County&apos;s official layer (violet = existing, teal =
+              proposed). Tap one for status, acreage, and its application case.
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
             {dataCenters.length} data centers in view
             {showCountyDc ? `, ${countyDc?.features.length ?? 0} county parcels` : ""}
+            {showCountySubs ? `, ${countySubs?.features.length ?? 0} county substations` : ""}
             {showEpaFacilities ? `, ${epaFacilities.length} EPA facilities` : ""}
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}

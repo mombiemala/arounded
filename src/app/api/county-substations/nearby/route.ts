@@ -86,14 +86,11 @@ export async function GET(request: Request) {
   const lngDelta = radiusMiles / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
   const envelope = { xmin: lng - lngDelta, ymin: lat - latDelta, xmax: lng + lngDelta, ymax: lat + latDelta, spatialReference: { wkid: 4326 } };
 
-  const diag: Record<string, number | null> = {};
   const out: GeoFeature[] = [];
 
   for (const src of SOURCES) {
     for (const url of src.candidates) {
       const feats = await queryUrl(url, envelope);
-      const key = url.replace(ORG + "/", "");
-      diag[key] = feats ? feats.length : null;
       if (feats && feats.length > 0) {
         for (const f of feats) {
           if (!f.geometry) continue;
@@ -120,6 +117,5 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     substations: { type: "FeatureCollection" as const, features: out },
-    diag,
   });
 }
