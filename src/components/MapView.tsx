@@ -18,6 +18,9 @@ const DEFAULT_ZOOM = 9;
 
 const RADIUS_OPTIONS_MILES = [1, 3, 10, 25] as const;
 
+// When the map's layers and sources were last reviewed/updated. Shown in the legend.
+const LAYERS_UPDATED = "December 2026";
+
 function milesToKm(miles: number) {
   return miles * 1.609344;
 }
@@ -2432,6 +2435,11 @@ export default function MapView() {
             {showProposed ? `, ${proposed?.features.length ?? 0} proposed-line segments` : ""}
             {showReports ? `, ${reports.length} resident reports` : ""}
             {showAirStations ? `, ${airStations.length} air stations` : ""}
+          </div>
+
+          <div className="text-xs opacity-45 pt-2 border-t border-line">
+            Layers last updated {LAYERS_UPDATED} ·{" "}
+            <Link href="/methodology" className="hover:text-brand">Sources</Link>
           </div>
         </div>
 
