@@ -2465,7 +2465,7 @@ export default function MapView() {
           </div>
 
           <div className="text-xs opacity-45 pt-2 border-t border-line">
-            {layersUpdated ? `Layers last updated ${layersUpdated} · ` : ""}
+            {layersUpdated ? `Data refreshed ${layersUpdated} · ` : ""}
             <Link href="/methodology" className="hover:text-brand">Sources</Link>
           </div>
         </div>
