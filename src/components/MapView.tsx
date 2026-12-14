@@ -18,8 +18,14 @@ const DEFAULT_ZOOM = 9;
 
 const RADIUS_OPTIONS_MILES = [1, 3, 10, 25] as const;
 
-// When the map's layers and sources were last reviewed/updated. Shown in the legend.
-const LAYERS_UPDATED = "December 2026";
+// Format a "YYYY-MM-DD" date (the data_centers refresh stamp) as e.g. "Dec 14, 2026",
+// parsing the parts directly so there's no timezone drift. Shown in the legend.
+const UPDATED_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function formatUpdated(isoDate: string): string | null {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d || m < 1 || m > 12) return null;
+  return `${UPDATED_MONTHS[m - 1]} ${d}, ${y}`;
+}
 
 function milesToKm(miles: number) {
   return miles * 1.609344;
@@ -234,6 +240,8 @@ export default function MapView() {
   const [showSmoke, setShowSmoke] = useState(true);
 
   const [dataCenters, setDataCenters] = useState<PointItem[]>([]);
+  // Most recent data_centers refresh date (set daily by the cron job), shown in the legend.
+  const [layersUpdated, setLayersUpdated] = useState<string | null>(null);
   const [epaFacilities, setEpaFacilities] = useState<PointItem[]>([]);
   const [powerPlants, setPowerPlants] = useState<PointItem[]>([]);
   const [powerLines, setPowerLines] = useState<GeoJSON.FeatureCollection | null>(null);
@@ -1407,6 +1415,25 @@ export default function MapView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations]);
 
+  // Pull the most recent data_centers refresh date (stamped daily by the cron job)
+  // so the legend's "last updated" line stays current without being hand-edited.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("data_centers")
+        .select("last_seen")
+        .order("last_seen", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (cancelled || error || !data?.last_seen) return;
+      setLayersUpdated(formatUpdated(data.last_seen as string));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     const run = async () => {
       try {
@@ -2438,7 +2465,7 @@ export default function MapView() {
           </div>
 
           <div className="text-xs opacity-45 pt-2 border-t border-line">
-            Layers last updated {LAYERS_UPDATED} ·{" "}
+            {layersUpdated ? `Layers last updated ${layersUpdated} · ` : ""}
             <Link href="/methodology" className="hover:text-brand">Sources</Link>
           </div>
         </div>
