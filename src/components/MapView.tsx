@@ -655,13 +655,13 @@ export default function MapView() {
         id: "fairfax-zoning-fill",
         type: "fill",
         source: "fairfax-zoning",
-        paint: { "fill-color": "#c2255c", "fill-opacity": 0.16 },
+        paint: { "fill-color": "#c2255c", "fill-opacity": 0.3 },
       });
       map.addLayer({
         id: "fairfax-zoning-line",
         type: "line",
         source: "fairfax-zoning",
-        paint: { "line-color": "#c2255c", "line-width": 1, "line-opacity": 0.55, "line-dasharray": [2, 1.5] },
+        paint: { "line-color": "#f06595", "line-width": 1.5, "line-opacity": 1 },
       });
       map.setLayoutProperty("fairfax-zoning-fill", "visibility", "none");
       map.setLayoutProperty("fairfax-zoning-line", "visibility", "none");
