@@ -235,6 +235,9 @@ export default function MapView() {
   const [showProposed, setShowProposed] = useState(false);
   const [showCountySubs, setShowCountySubs] = useState(false);
   const [showDcZoning, setShowDcZoning] = useState(false);
+  const [showPwcDc, setShowPwcDc] = useState(false);
+  const [showPwcZoning, setShowPwcZoning] = useState(false);
+  const [showFairfaxZoning, setShowFairfaxZoning] = useState(false);
   const [showReports, setShowReports] = useState(false);
   const [showAirStations, setShowAirStations] = useState(false);
   const [showSmoke, setShowSmoke] = useState(true);
@@ -252,6 +255,9 @@ export default function MapView() {
   const [countyDc, setCountyDc] = useState<GeoJSON.FeatureCollection | null>(null);
   const [countySubs, setCountySubs] = useState<GeoJSON.FeatureCollection | null>(null);
   const [dcZoning, setDcZoning] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [pwcDc, setPwcDc] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [pwcZoning, setPwcZoning] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [fairfaxZoning, setFairfaxZoning] = useState<GeoJSON.FeatureCollection | null>(null);
   const [reports, setReports] = useState<ImpactReport[]>([]);
   const [airStations, setAirStations] = useState<PointItem[]>([]);
   const [layerError, setLayerError] = useState<string | null>(null);
@@ -334,6 +340,9 @@ export default function MapView() {
       setShowProposed(layerList.includes("proposed"));
       setShowCountySubs(layerList.includes("countysubs"));
       setShowDcZoning(layerList.includes("dczoning"));
+      setShowPwcDc(layerList.includes("pwcdc"));
+      setShowPwcZoning(layerList.includes("pwczoning"));
+      setShowFairfaxZoning(layerList.includes("ffxzoning"));
       setShowReports(layerList.includes("reports"));
       setShowAirStations(layerList.includes("air"));
       setShowSmoke(layerList.includes("smoke"));
@@ -389,6 +398,9 @@ export default function MapView() {
     if (showProposed) activeLayers.push("proposed");
     if (showCountySubs) activeLayers.push("countysubs");
     if (showDcZoning) activeLayers.push("dczoning");
+    if (showPwcDc) activeLayers.push("pwcdc");
+    if (showPwcZoning) activeLayers.push("pwczoning");
+    if (showFairfaxZoning) activeLayers.push("ffxzoning");
     if (showReports) activeLayers.push("reports");
     if (showAirStations) activeLayers.push("air");
     if (showSmoke) activeLayers.push("smoke");
@@ -401,7 +413,7 @@ export default function MapView() {
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     router.replace(newUrl, { scroll: false });
-  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
+  }, [showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showPwcDc, showPwcZoning, showFairfaxZoning, showReports, showAirStations, showSmoke, initializedFromUrl, router]);
 
   // Sync zoom and center to URL when map moves (user interaction)
   useEffect(() => {
@@ -434,6 +446,9 @@ export default function MapView() {
         if (showProposed) activeLayers.push("proposed");
         if (showCountySubs) activeLayers.push("countysubs");
         if (showDcZoning) activeLayers.push("dczoning");
+        if (showPwcDc) activeLayers.push("pwcdc");
+        if (showPwcZoning) activeLayers.push("pwczoning");
+        if (showFairfaxZoning) activeLayers.push("ffxzoning");
         if (showReports) activeLayers.push("reports");
         if (showAirStations) activeLayers.push("air");
         if (showSmoke) activeLayers.push("smoke");
@@ -455,7 +470,7 @@ export default function MapView() {
       map.off("moveend", updateUrl);
       map.off("zoomend", updateUrl);
     };
-  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations, showSmoke]);
+  }, [initializedFromUrl, router, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showPwcDc, showPwcZoning, showFairfaxZoning, showReports, showAirStations, showSmoke]);
 
   // Initialize map once
   useEffect(() => {
@@ -608,6 +623,76 @@ export default function MapView() {
       });
       map.setLayoutProperty("county-subs-fill", "visibility", "none");
       map.setLayoutProperty("county-subs-line", "visibility", "none");
+
+      // Prince William County Data Center Opportunity Zone Overlay — the county's
+      // designated area where data centers are encouraged. Indigo tint, beneath points.
+      map.addSource("pwc-zoning", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "pwc-zoning-fill",
+        type: "fill",
+        source: "pwc-zoning",
+        paint: { "fill-color": "#5f3dc4", "fill-opacity": 0.14 },
+      });
+      map.addLayer({
+        id: "pwc-zoning-line",
+        type: "line",
+        source: "pwc-zoning",
+        paint: { "line-color": "#5f3dc4", "line-width": 1, "line-opacity": 0.5, "line-dasharray": [2, 1.5] },
+      });
+      map.setLayoutProperty("pwc-zoning-fill", "visibility", "none");
+      map.setLayoutProperty("pwc-zoning-line", "visibility", "none");
+
+      // Fairfax County I-5/I-6 districts — where data centers are allowed by right.
+      // Rose tint, beneath points.
+      map.addSource("fairfax-zoning", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "fairfax-zoning-fill",
+        type: "fill",
+        source: "fairfax-zoning",
+        paint: { "fill-color": "#c2255c", "fill-opacity": 0.16 },
+      });
+      map.addLayer({
+        id: "fairfax-zoning-line",
+        type: "line",
+        source: "fairfax-zoning",
+        paint: { "line-color": "#c2255c", "line-width": 1, "line-opacity": 0.55, "line-dasharray": [2, 1.5] },
+      });
+      map.setLayoutProperty("fairfax-zoning-fill", "visibility", "none");
+      map.setLayoutProperty("fairfax-zoning-line", "visibility", "none");
+
+      // Prince William County official data-center parcels (polygons). Gold = in
+      // data-center use, pink = vacant land designated for it. Beneath points.
+      map.addSource("pwc-dc", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "pwc-dc-fill",
+        type: "fill",
+        source: "pwc-dc",
+        paint: {
+          "fill-color": ["match", ["get", "category"], "vacant", "#e64980", "#e0a43f"],
+          "fill-opacity": 0.32,
+        },
+      });
+      map.addLayer({
+        id: "pwc-dc-line",
+        type: "line",
+        source: "pwc-dc",
+        paint: {
+          "line-color": ["match", ["get", "category"], "vacant", "#e64980", "#e0a43f"],
+          "line-width": 1.2,
+          "line-opacity": 0.9,
+        },
+      });
+      map.setLayoutProperty("pwc-dc-fill", "visibility", "none");
+      map.setLayoutProperty("pwc-dc-line", "visibility", "none");
 
       // Data centers source + layer
       map.addSource("data-centers", {
@@ -1040,6 +1125,85 @@ export default function MapView() {
       map.on("mouseenter", "county-subs-fill", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "county-subs-fill", () => { map.getCanvas().style.cursor = ""; });
 
+      map.on("click", "pwc-dc-fill", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const vacant = props.category === "vacant";
+        const col = vacant ? "#e64980" : "#e0a43f";
+        const rows = [
+          props.owner ? `<div style="opacity:.85;">${escapeHtml(props.owner)}</div>` : "",
+          props.acres ? `<div style="opacity:.85;">${escapeHtml(Number(props.acres).toFixed(1))} acres</div>` : "",
+          props.use ? `<div style="opacity:.6; font-size:11px;">${escapeHtml(props.use)}</div>` : "",
+          props.gpin ? `<div style="opacity:.6; font-size:11px;">GPIN: ${escapeHtml(props.gpin)}</div>` : "",
+        ].join("");
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.address ? escapeHtml(props.address) : "Data center parcel"}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:${col}; margin-bottom:6px;">${vacant ? "Vacant — designated" : "In data-center use"} · Prince William County</div>
+      ${rows}
+      <div style="opacity:.5; font-size:11px; margin-top:4px;">Source: Prince William County GIS</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "pwc-dc-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "pwc-dc-fill", () => { map.getCanvas().style.cursor = ""; });
+
+      map.on("click", "pwc-zoning-fill", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const rows = [
+          props.acres ? `<div style="opacity:.85;">${escapeHtml(Number(props.acres).toLocaleString())} acres</div>` : "",
+          props.caseNumber ? `<div style="opacity:.6; font-size:11px;">Case: ${escapeHtml(props.caseNumber)}${props.ordinanceNumber ? ` · ${escapeHtml(props.ordinanceNumber)}` : ""}</div>` : "",
+          props.link ? `<div style="margin-top:6px;"><a href="${escapeHtml(props.link)}" target="_blank" rel="noopener noreferrer" style="color:#9775fa; font-size:11px;">Zoning ordinance →</a></div>` : "",
+        ].join("");
+
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.name ? escapeHtml(props.name) : "Data Center Opportunity Zone"}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#9775fa; margin-bottom:6px;">Data centers encouraged (overlay district)</div>
+      ${rows}
+      <div style="opacity:.5; font-size:11px; margin-top:6px;">Source: Prince William County zoning</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "pwc-zoning-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "pwc-zoning-fill", () => { map.getCanvas().style.cursor = ""; });
+
+      map.on("click", "fairfax-zoning-fill", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const props = f.properties ?? {};
+        const desc = props.type ? `<div style="opacity:.8; font-size:12px; margin-top:4px;">${escapeHtml(String(props.type).toLowerCase())} district</div>` : "";
+        new mapboxgl.Popup({ closeButton: true })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            `
+    <div style="font-size:13px; color:#fff; background:#111; padding:8px 10px; border-radius:6px; max-width:250px;">
+      <div style="font-weight:600; margin-bottom:2px;">${props.zone ? escapeHtml(props.zone) : "Industrial district"}</div>
+      <div style="display:inline-block; font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:#f06595; margin-bottom:2px;">Data centers allowed by right</div>
+      ${desc}
+      <div style="opacity:.5; font-size:11px; margin-top:6px;">Source: Fairfax County zoning</div>
+    </div>
+    `
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "fairfax-zoning-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "fairfax-zoning-fill", () => { map.getCanvas().style.cursor = ""; });
+
       map.on("mouseenter", "epa-facilities-layer", () => {
         map.getCanvas().style.cursor = "pointer";
       });
@@ -1413,7 +1577,7 @@ export default function MapView() {
     if (!mapRef.current) return;
     fetchLayersWithinRadius(center, radiusMiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showReports, showAirStations]);
+  }, [center, radiusMiles, showDataCenters, showCountyDc, showHeat, showEpaFacilities, showPowerPlants, showPowerLines, showSubstations, showProposedSubs, showAirPermits, showProposed, showCountySubs, showDcZoning, showPwcDc, showPwcZoning, showFairfaxZoning, showReports, showAirStations]);
 
   // Pull the most recent data_centers refresh date (stamped daily by the cron job)
   // so the legend's "last updated" line stays current without being hand-edited.
@@ -1703,6 +1867,51 @@ export default function MapView() {
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
   }, [countySubs, showCountySubs]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("pwc-dc") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pwcDc ?? { type: "FeatureCollection", features: [] });
+      const vis = showPwcDc ? "visible" : "none";
+      if (map.getLayer("pwc-dc-fill")) map.setLayoutProperty("pwc-dc-fill", "visibility", vis);
+      if (map.getLayer("pwc-dc-line")) map.setLayoutProperty("pwc-dc-line", "visibility", vis);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [pwcDc, showPwcDc]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("pwc-zoning") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(pwcZoning ?? { type: "FeatureCollection", features: [] });
+      const vis = showPwcZoning ? "visible" : "none";
+      if (map.getLayer("pwc-zoning-fill")) map.setLayoutProperty("pwc-zoning-fill", "visibility", vis);
+      if (map.getLayer("pwc-zoning-line")) map.setLayoutProperty("pwc-zoning-line", "visibility", vis);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [pwcZoning, showPwcZoning]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      const source = map.getSource("fairfax-zoning") as mapboxgl.GeoJSONSource | undefined;
+      if (!source) return;
+      source.setData(fairfaxZoning ?? { type: "FeatureCollection", features: [] });
+      const vis = showFairfaxZoning ? "visible" : "none";
+      if (map.getLayer("fairfax-zoning-fill")) map.setLayoutProperty("fairfax-zoning-fill", "visibility", vis);
+      if (map.getLayer("fairfax-zoning-line")) map.setLayoutProperty("fairfax-zoning-line", "visibility", vis);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [fairfaxZoning, showFairfaxZoning]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -2016,6 +2225,42 @@ export default function MapView() {
         }
       } else {
         setDcZoning(null);
+      }
+
+      if (showPwcDc) {
+        try {
+          const res = await fetch(`/api/pwc-data-centers/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setPwcDc(res.ok && json.ok ? ((json.dataCenters ?? null) as GeoJSON.FeatureCollection) : null);
+        } catch {
+          setPwcDc(null);
+        }
+      } else {
+        setPwcDc(null);
+      }
+
+      if (showPwcZoning) {
+        try {
+          const res = await fetch(`/api/pwc-zoning/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setPwcZoning(res.ok && json.ok ? ((json.zones ?? null) as GeoJSON.FeatureCollection) : null);
+        } catch {
+          setPwcZoning(null);
+        }
+      } else {
+        setPwcZoning(null);
+      }
+
+      if (showFairfaxZoning) {
+        try {
+          const res = await fetch(`/api/fairfax-zoning/nearby?lat=${lat}&lng=${lng}&radius=${miles}`);
+          const json = await res.json();
+          setFairfaxZoning(res.ok && json.ok ? ((json.zones ?? null) as GeoJSON.FeatureCollection) : null);
+        } catch {
+          setFairfaxZoning(null);
+        }
+      } else {
+        setFairfaxZoning(null);
       }
 
       // Data centers feed both the dots and the heatmap, so load them when
@@ -2345,6 +2590,9 @@ export default function MapView() {
             { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
             { color: "#e0a43f", label: "Data centers (county)", checked: showCountyDc, set: setShowCountyDc },
             { color: "#0b7285", label: "Data-center zoning (SPEX)", checked: showDcZoning, set: setShowDcZoning },
+            { color: "#e0a43f", label: "Data centers (Prince William)", checked: showPwcDc, set: setShowPwcDc },
+            { color: "#5f3dc4", label: "Data-center zoning (Prince William)", checked: showPwcZoning, set: setShowPwcZoning },
+            { color: "#c2255c", label: "Data-center zoning (Fairfax)", checked: showFairfaxZoning, set: setShowFairfaxZoning },
             { color: "#fd8d3c", label: "Data center heat", checked: showHeat, set: setShowHeat },
             { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
@@ -2446,6 +2694,27 @@ export default function MapView() {
             </div>
           )}
 
+          {showPwcDc && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Prince William parcels the county classifies for data-center use (gold = in use, pink =
+              vacant land designated for it). Tap a parcel for owner, acreage, and use.
+            </div>
+          )}
+
+          {showPwcZoning && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Shaded area is Prince William&apos;s Data Center Opportunity Zone Overlay — where data
+              centers are encouraged by the county. Tap it for the ordinance.
+            </div>
+          )}
+
+          {showFairfaxZoning && (
+            <div className="text-xs opacity-55 leading-relaxed">
+              Shaded areas are Fairfax I-5 / I-6 districts, where data centers are allowed by right
+              (county criterion). Tap one for the district.
+            </div>
+          )}
+
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
           <div className="text-xs opacity-55">
@@ -2453,6 +2722,9 @@ export default function MapView() {
             {showCountyDc ? `, ${countyDc?.features.length ?? 0} county parcels` : ""}
             {showCountySubs ? `, ${countySubs?.features.length ?? 0} county substations` : ""}
             {showDcZoning ? `, ${dcZoning?.features.length ?? 0} SPEX zoning areas` : ""}
+            {showPwcDc ? `, ${pwcDc?.features.length ?? 0} PW data-center parcels` : ""}
+            {showPwcZoning ? `, ${pwcZoning?.features.length ?? 0} PW opportunity zone` : ""}
+            {showFairfaxZoning ? `, ${fairfaxZoning?.features.length ?? 0} Fairfax I-5/I-6 areas` : ""}
             {showEpaFacilities ? `, ${epaFacilities.length} EPA facilities` : ""}
             {showPowerPlants ? `, ${powerPlants.length} power plants` : ""}
             {showPowerLines ? `, ${powerLines?.features.length ?? 0} transmission lines` : ""}
