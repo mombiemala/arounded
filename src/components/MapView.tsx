@@ -2588,8 +2588,8 @@ export default function MapView() {
 
           {[
             { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
-            { color: "#e0a43f", label: "Data centers (county)", checked: showCountyDc, set: setShowCountyDc },
-            { color: "#0b7285", label: "Data-center zoning (SPEX)", checked: showDcZoning, set: setShowDcZoning },
+            { color: "#e0a43f", label: "Data centers (Loudoun)", checked: showCountyDc, set: setShowCountyDc },
+            { color: "#0b7285", label: "Data-center zoning (Loudoun)", checked: showDcZoning, set: setShowDcZoning },
             { color: "#e0a43f", label: "Data centers (Prince William)", checked: showPwcDc, set: setShowPwcDc },
             { color: "#5f3dc4", label: "Data-center zoning (Prince William)", checked: showPwcZoning, set: setShowPwcZoning },
             { color: "#c2255c", label: "Data-center zoning (Fairfax)", checked: showFairfaxZoning, set: setShowFairfaxZoning },
@@ -2598,7 +2598,7 @@ export default function MapView() {
             { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
             { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
             { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
-            { color: "#7048e8", label: "Substations (county)", checked: showCountySubs, set: setShowCountySubs },
+            { color: "#7048e8", label: "Substations (Loudoun)", checked: showCountySubs, set: setShowCountySubs },
             { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
             { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
             { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
