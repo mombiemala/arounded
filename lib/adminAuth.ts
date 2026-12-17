@@ -39,3 +39,26 @@ export async function requireAdmin(
 
   return null;
 }
+
+// Email addresses that should receive admin alerts: the ADMIN_EMAILS allowlist
+// plus the email of anyone flagged user_settings.is_admin = true. Resolving the
+// latter means alerts work even when ADMIN_EMAILS is empty (the common case
+// once the first admin is bootstrapped via the is_admin flag).
+export async function adminRecipients(): Promise<string[]> {
+  const set = new Set<string>();
+  for (const e of (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)) {
+    set.add(e);
+  }
+  try {
+    const admin = serviceClient();
+    const { data } = await admin.from("user_settings").select("user_id").eq("is_admin", true);
+    for (const r of (data ?? []) as { user_id: string }[]) {
+      const { data: u } = await admin.auth.admin.getUserById(r.user_id);
+      const email = u?.user?.email;
+      if (email) set.add(email.toLowerCase());
+    }
+  } catch {
+    /* fall back to the env allowlist only */
+  }
+  return [...set];
+}

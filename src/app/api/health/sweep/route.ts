@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { cronUnauthorized } from "@/lib/cronAuth";
+import { adminRecipients } from "@/lib/adminAuth";
 import { runSourceChecks, type SourceCheck } from "@/lib/sourceChecks";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
   const unhealthy = checks.filter((c) => c.status !== "ok");
 
   let emailed = false;
-  const recipients = (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const recipients = await adminRecipients();
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM || "Arounded <alerts@arounded.app>";
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
