@@ -157,6 +157,8 @@ function NearInner() {
   const [grid, setGrid] = useState<Grid | null>(null);
   const [reports, setReports] = useState<{ count: number; top: string | null }>({ count: 0, top: null });
   const [county, setCounty] = useState<{ existing: number; proposed: number; existingSf: number; proposedSf: number; acres: number } | null>(null);
+  const [pwc, setPwc] = useState<{ built: number; vacant: number; acres: number; inOverlay: boolean } | null>(null);
+  const [fairfax, setFairfax] = useState<{ districts: number } | null>(null);
   const [extras, setExtras] = useState<{ facilities: number; plants: number } | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -205,7 +207,7 @@ function NearInner() {
     const [lng, lat] = place.center;
     const q = `lat=${lat}&lng=${lng}&radius=${radius}`;
     (async () => {
-      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes, repRes, cdcRes] = await Promise.all([
+      const [d, a, evRes, apRes, subRes, psubRes, plRes, facRes, ppRes, repRes, cdcRes, pdcRes, pzRes, fzRes] = await Promise.all([
         dataCentersNear(lat, lng, radius),
         fetchAirQuality(lat, lng).catch(() => null),
         getJson(`/api/civic-events/nearby?lat=${lat}&lng=${lng}&radius=${DECISIONS_RADIUS}`),
@@ -217,6 +219,9 @@ function NearInner() {
         getJson(`/api/power-plants/nearby?${q}`),
         getJson(`/api/impact-reports/nearby?${q}`),
         getJson(`/api/county-data-centers/nearby?${q}`),
+        getJson(`/api/pwc-data-centers/nearby?${q}`),
+        getJson(`/api/pwc-zoning/nearby?${q}`),
+        getJson(`/api/fairfax-zoning/nearby?${q}`),
       ]);
       if (cancelled) return;
       setDc(d);
@@ -259,6 +264,26 @@ function NearInner() {
       } else {
         setCounty(null);
       }
+
+      // Prince William County official data-center parcels + opportunity-zone overlay
+      const pwcFeats = ((pdcRes.dataCenters as { features?: { properties?: { acres?: number | null } }[] } | undefined)?.features ?? []);
+      const inOverlay = (((pzRes.zones as { features?: unknown[] } | undefined)?.features ?? []).length > 0);
+      if (pwcFeats.length > 0 || inOverlay) {
+        let pwcAcres = 0;
+        for (const f of pwcFeats) pwcAcres += f.properties?.acres ?? 0;
+        setPwc({
+          built: (pdcRes.built as number) ?? 0,
+          vacant: (pdcRes.vacant as number) ?? 0,
+          acres: pwcAcres,
+          inOverlay,
+        });
+      } else {
+        setPwc(null);
+      }
+
+      // Fairfax County I-5/I-6 by-right data-center districts
+      const ffxFeats = (((fzRes.zones as { features?: unknown[] } | undefined)?.features ?? []));
+      setFairfax(ffxFeats.length > 0 ? { districts: ffxFeats.length } : null);
 
       const up = (((evRes.events ?? []) as CivicEvent[]))
         .filter((e) => (daysUntil(eventTarget(e)) ?? 0) >= 0)
@@ -379,6 +404,41 @@ function NearInner() {
                   </div>
                 )}
 
+                {/* Prince William County official parcels + overlay */}
+                {pwc && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Prince William County (official)</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <StatTile value={String(pwc.built)} label="In data-center use" sub="county-classified parcels" color="#e0a43f" />
+                      <StatTile value={String(pwc.vacant)} label="Vacant / designated" sub="land held for it" color="#e64980" />
+                      <StatTile value={Math.round(pwc.acres).toLocaleString()} label="Acres" sub="data-center parcels" />
+                    </div>
+                    {pwc.inOverlay && (
+                      <p className="text-[11px] mt-3 leading-relaxed text-flame/90">
+                        This radius overlaps the county&apos;s <span className="font-semibold">Data Center Opportunity Zone Overlay</span> — where data centers are encouraged by right.
+                      </p>
+                    )}
+                    <p className="text-[11px] opacity-50 mt-2 leading-relaxed">
+                      Prince William County parcel use classification.{" "}
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=pwcdc,pwczoning`} className="text-brand/90 hover:text-brand">See the parcels</Link>.
+                    </p>
+                  </div>
+                )}
+
+                {/* Fairfax County by-right districts */}
+                {fairfax && (
+                  <div className="p-6">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Fairfax County (official)</div>
+                    <p className="text-sm leading-relaxed">
+                      <span className="font-semibold">{fairfax.districts}</span> industrial district{fairfax.districts === 1 ? "" : "s"} (I-5 / I-6) within {radius} mi where a data center is allowed <span className="font-medium">by right</span>, with no public hearing.
+                    </p>
+                    <p className="text-[11px] opacity-50 mt-3 leading-relaxed">
+                      Fairfax&apos;s by-right data-center zones (Sept 2024 ordinance).{" "}
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=ffxzoning`} className="text-brand/90 hover:text-brand">See the districts</Link>.
+                    </p>
+                  </div>
+                )}
+
                 {/* Backup-generator emissions */}
                 {gen && gen.sites > 0 && (
                   <div className="p-6">
@@ -476,6 +536,7 @@ function NearInner() {
                     Sources: data centers via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>;
                     grid via <a href="https://hifld-geoplatform.hub.arcgis.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">HIFLD</a> &amp; <a href="https://www.pecva.org/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">PEC</a>;
                     generator permits via <a href="https://www.deq.virginia.gov/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Virginia DEQ</a>;
+                    county parcels &amp; zoning via Loudoun, Prince William &amp; Fairfax County GIS;
                     air via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Open-Meteo</a>;
                     hearings community- and admin-sourced. The actual, named facts around this address — not a predictive risk score.
                   </p>
