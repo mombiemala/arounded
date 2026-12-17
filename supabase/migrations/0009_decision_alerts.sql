@@ -291,6 +291,7 @@ $$;
 insert into public.jurisdictions (name, state, level, timezone, centroid_lat, centroid_lng) values
   ('Prince William County', 'VA', 'county', 'America/New_York', 38.7509, -77.4753),
   ('Loudoun County',        'VA', 'county', 'America/New_York', 39.0908, -77.6456),
+  ('Fairfax County',        'VA', 'county', 'America/New_York', 38.8547, -77.3593),
   ('Fayette County',        'GA', 'county', 'America/New_York', 33.4132, -84.4844),
   ('Navarro County',        'TX', 'county', 'America/Chicago',  32.0851, -96.4686)
 on conflict (name, state) do nothing;

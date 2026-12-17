@@ -19,6 +19,12 @@ export type IngestSource = {
   // When a county has no iCal calendar feed, stage upcoming public hearings
   // straight from the Granicus agenda RSS instead of from iCal.
   granicusPrimary?: boolean;
+  // Some Granicus sites (e.g. Fairfax) serve AgendaViewer.php as a redirect to a
+  // human page; the machine-readable agenda text lives at GeneratedAgendaViewer.php.
+  // When true, agenda fetches swap AgendaViewer → GeneratedAgendaViewer.
+  generatedAgenda?: boolean;
+  // How to name each decision body in a staged hearing's title, per county.
+  bodyLabels: { pc: string; bos: string };
 };
 
 function envList(name: string, fallback: string[]): string[] {
@@ -50,6 +56,7 @@ export const SOURCES: IngestSource[] = [
       currentViewId: process.env.INGEST_LOUDOUN_GRANICUS_CURRENT || "90",
       viewIds: envList("INGEST_LOUDOUN_GRANICUS_VIEWS", ["90", "88", "77", "86", "89"]),
     },
+    bodyLabels: { pc: "Loudoun Planning Commission", bos: "Loudoun Board of Supervisors" },
   },
   {
     slug: "pwc",
@@ -76,6 +83,34 @@ export const SOURCES: IngestSource[] = [
       currentViewId: process.env.INGEST_PWC_GRANICUS_CURRENT || "23",
       viewIds: envList("INGEST_PWC_GRANICUS_VIEWS", ["23", "12"]),
     },
+    bodyLabels: { pc: "Prince William Planning Commission", bos: "Prince William Board of County Supervisors" },
+  },
+  {
+    slug: "fairfax",
+    name: "Fairfax County",
+    jurisdictionName: "Fairfax County",
+    jurisdictionState: "VA",
+    // Fairfax County Government Center, 12000 Government Center Pkwy.
+    defaultLat: 38.8547,
+    defaultLng: -77.3593,
+    howToCommentUrl: "https://www.fairfaxcounty.gov/boardofsupervisors",
+    calendarUrl: "https://video.fairfaxcounty.gov/ViewPublisher.php?view_id=2",
+    // Fairfax publishes no iCal feed; stage straight from the Granicus agenda RSS.
+    // Its AgendaViewer.php redirects to a county web page, so the machine-readable
+    // agenda text comes from GeneratedAgendaViewer.php (generatedAgenda below).
+    icalFeeds: envList("INGEST_FAIRFAX_ICAL", []),
+    granicusPrimary: true,
+    generatedAgenda: true,
+    granicus: {
+      base: process.env.INGEST_FAIRFAX_GRANICUS_BASE || "https://video.fairfaxcounty.gov",
+      // view 2 = Board of Supervisors, where Fairfax's data-center matters that
+      // do reach a hearing (rezonings, special exceptions, substation SEs, zoning-
+      // ordinance amendments) are decided. Most Fairfax data centers are by-right
+      // in I-5/I-6, so hearing volume here is low by design.
+      currentViewId: process.env.INGEST_FAIRFAX_GRANICUS_CURRENT || "2",
+      viewIds: envList("INGEST_FAIRFAX_GRANICUS_VIEWS", ["2"]),
+    },
+    bodyLabels: { pc: "Fairfax Planning Commission", bos: "Fairfax Board of Supervisors" },
   },
 ];
 

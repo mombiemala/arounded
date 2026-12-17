@@ -100,6 +100,10 @@ export function extractDcItems(text: string): string[] {
   const codeRe =
     /\b(?:SPEX|ZMAP|ZCPA|ZOAM|ZRTD|ZRTS|ZCPD|CMPT|SPMI|LEGI|REZ|SUP|CPA|DPA|CPTA|ZTA|SPR|MOD|PLN)[-\s]?\d{4}-\d{2,5}\b/gi;
   for (const m of text.matchAll(codeRe)) items.add(m[0].toUpperCase().replace(/\s+/g, " ").trim());
+  // Fairfax uses PREFIX-YYYY-DD-NNNNN with a district code (e.g. "SE-2025-SU-00030",
+  // "RZ-2026-HM-00003", "SEA-97-V-033", "PCA-2006-SU-007").
+  const fairfaxCodeRe = /\b(?:RZ|SE|SEA|PCA|FDPA|FDP|CSP|CSPA|PRC|AR)-\d{2,4}-[A-Z]{1,2}-?\d{2,6}\b/gi;
+  for (const m of text.matchAll(fairfaxCodeRe)) items.add(m[0].toUpperCase().replace(/\s+/g, " ").trim());
   const dcRe = /([A-Za-z0-9][\w .,'&/-]{0,60}?data\s?cent(?:er|re)s?[\w .,'&/-]{0,30})/gi;
   for (const m of text.matchAll(dcRe)) {
     const s = m[1].replace(/\s+/g, " ").trim();

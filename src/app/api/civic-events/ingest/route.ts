@@ -166,14 +166,19 @@ export async function GET(request: Request) {
           if (seen.has(it.link)) continue;
           seen.add(it.link);
           scanned++;
-          const a = await fetchText(it.link, 8000);
+          // Some sites (Fairfax) serve the machine-readable agenda from
+          // GeneratedAgendaViewer.php; AgendaViewer.php just redirects to a page.
+          const agendaUrl = src.generatedAgenda
+            ? it.link.replace("/AgendaViewer.php", "/GeneratedAgendaViewer.php")
+            : it.link;
+          const a = await fetchText(agendaUrl, 8000);
           const dcItems = a.text ? extractDcItems(htmlToText(a.text)) : [];
           if (!dcItems.length) continue; // only data-center-relevant hearings
           const idm = /(?:event_id|clip_id)=(\d+)/i.exec(it.link);
           const stableKey = idm
             ? idm[1]
             : Math.abs([...it.link].reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)).toString(36);
-          const label = body === "pc" ? "Prince William Planning Commission" : "Prince William Board of County Supervisors";
+          const label = src.bodyLabels[body];
           const codes = dcItems.filter((x) => /^[A-Z]{2,5}[-\s]?\d{4}/.test(x)).slice(0, 3);
           rows.push({
             title: (codes.length
@@ -224,7 +229,10 @@ export async function GET(request: Request) {
           if (scanned >= 12 || !it.link || seenLinks.has(it.link)) continue;
           seenLinks.add(it.link);
           scanned++;
-          const a = await fetchText(it.link, 8000);
+          const probeUrl = src.generatedAgenda
+            ? it.link.replace("/AgendaViewer.php", "/GeneratedAgendaViewer.php")
+            : it.link;
+          const a = await fetchText(probeUrl, 8000);
           const txt = a.text ? htmlToText(a.text) : "";
           const dc = /data\s?cent(?:er|re)/i.exec(txt);
           probe.push({
@@ -326,10 +334,13 @@ export async function GET(request: Request) {
         if (!cb || !cd) continue;
         const match = items.find((it) => it.body === cb && sameYMD(it.date, cd));
         if (!match) continue;
-        const a = await fetchText(match.link, 8000);
+        const a = await fetchText(
+          src.generatedAgenda ? match.link.replace("/AgendaViewer.php", "/GeneratedAgendaViewer.php") : match.link,
+          8000
+        );
         const dcItems = a.text ? extractDcItems(htmlToText(a.text)) : [];
         if (!dcItems.length) continue;
-        const label = cb === "pc" ? "Loudoun Planning Commission" : "Loudoun Board of Supervisors";
+        const label = src.bodyLabels[cb];
         const codes = dcItems.filter((x) => /^[A-Z]{2,5}[-\s]?\d{4}/.test(x)).slice(0, 3);
         const title = codes.length
           ? `${label} — data-center hearing (${codes.join(", ")})`
