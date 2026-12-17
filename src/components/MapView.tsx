@@ -2587,59 +2587,91 @@ export default function MapView() {
           </div>
 
           {[
-            { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
-            { color: "#e0a43f", label: "Data centers (Loudoun)", checked: showCountyDc, set: setShowCountyDc },
-            { color: "#0b7285", label: "Data-center zoning (Loudoun)", checked: showDcZoning, set: setShowDcZoning },
-            { color: "#e0a43f", label: "Data centers (Prince William)", checked: showPwcDc, set: setShowPwcDc },
-            { color: "#5f3dc4", label: "Data-center zoning (Prince William)", checked: showPwcZoning, set: setShowPwcZoning },
-            { color: "#c2255c", label: "Data-center zoning (Fairfax)", checked: showFairfaxZoning, set: setShowFairfaxZoning },
-            { color: "#fd8d3c", label: "Data center heat", checked: showHeat, set: setShowHeat },
-            { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
-            { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
-            { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
-            { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
-            { color: "#7048e8", label: "Substations (Loudoun)", checked: showCountySubs, set: setShowCountySubs },
-            { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
-            { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
-            { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
-            { color: "#fa5252", label: "Resident reports", checked: showReports, set: setShowReports },
-            { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
-            { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
-          ].map((layer) => (
-            <div key={layer.label}>
-              <label className="flex items-center justify-between py-1.5 cursor-pointer group">
-                <span className="text-sm flex items-center gap-2.5">
-                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: layer.color }} />
-                  {layer.label}
-                </span>
-                <span className="relative inline-flex items-center shrink-0">
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={layer.checked}
-                    onChange={(e) => layer.set(e.target.checked)}
-                    aria-label={`Toggle ${layer.label}`}
-                  />
-                  <span className="block w-9 h-5 rounded-full bg-surface-2 peer-checked:bg-brand transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-ground" />
-                  <span className="pointer-events-none absolute left-[3px] top-1/2 -translate-y-1/2 translate-x-0 peer-checked:translate-x-4 w-3.5 h-3.5 rounded-full bg-ink shadow-sm transition-transform" />
-                </span>
-              </label>
-
-              {layer.label === "Data centers" && showDataCenters && (
-                <div className="flex flex-wrap gap-x-3 gap-y-1 pl-5 pb-1.5 text-[11px] opacity-70">
-                  {[
-                    { c: "#ecab3f", l: "Proposed" },
-                    { c: "#cf7d4a", l: "Under construction" },
-                    { c: "#b7a582", l: "Operating" },
-                    { c: "#7c766c", l: "Cancelled" },
-                  ].map((s) => (
-                    <span key={s.l} className="inline-flex items-center gap-1">
-                      <span className="inline-block w-2 h-2 rounded-full" style={{ background: s.c }} />
-                      {s.l}
+            {
+              group: "Data centers",
+              items: [
+                { color: "#ecab3f", label: "Data centers", checked: showDataCenters, set: setShowDataCenters },
+                { color: "#e0a43f", label: "Data centers (Loudoun)", checked: showCountyDc, set: setShowCountyDc },
+                { color: "#e0a43f", label: "Data centers (Prince William)", checked: showPwcDc, set: setShowPwcDc },
+                { color: "#fd8d3c", label: "Data center heat", checked: showHeat, set: setShowHeat },
+              ],
+            },
+            {
+              group: "Where they can go (zoning)",
+              items: [
+                { color: "#0b7285", label: "Data-center zoning (Loudoun)", checked: showDcZoning, set: setShowDcZoning },
+                { color: "#5f3dc4", label: "Data-center zoning (Prince William)", checked: showPwcZoning, set: setShowPwcZoning },
+                { color: "#c2255c", label: "Data-center zoning (Fairfax)", checked: showFairfaxZoning, set: setShowFairfaxZoning },
+              ],
+            },
+            {
+              group: "Power grid",
+              items: [
+                { color: "#e0944a", label: "Transmission lines", checked: showPowerLines, set: setShowPowerLines },
+                { color: "#b197d6", label: "Substations", checked: showSubstations, set: setShowSubstations },
+                { color: "#7048e8", label: "Substations (Loudoun)", checked: showCountySubs, set: setShowCountySubs },
+                { color: "#f06595", label: "Proposed substations", checked: showProposedSubs, set: setShowProposedSubs },
+                { color: "#e64980", label: "Proposed projects", checked: showProposed, set: setShowProposed },
+                { color: "#51cf66", label: "Power plants", checked: showPowerPlants, set: setShowPowerPlants },
+              ],
+            },
+            {
+              group: "Air & emissions",
+              items: [
+                { color: "#e8590c", label: "Diesel generator permits", checked: showAirPermits, set: setShowAirPermits },
+                { color: "#4dabf7", label: "EPA facilities", checked: showEpaFacilities, set: setShowEpaFacilities },
+                { color: "#22b8cf", label: "Air-quality stations", checked: showAirStations, set: setShowAirStations },
+                { color: "#ffa94d", label: "Smoke", checked: showSmoke, set: setShowSmoke },
+              ],
+            },
+            {
+              group: "Community",
+              items: [
+                { color: "#fa5252", label: "Resident reports", checked: showReports, set: setShowReports },
+              ],
+            },
+          ].map((section) => (
+            <div key={section.group} className="pt-1.5 first:pt-0">
+              <div className="text-[10px] uppercase tracking-[0.1em] font-mono opacity-40 pb-0.5">
+                {section.group}
+              </div>
+              {section.items.map((layer) => (
+                <div key={layer.label}>
+                  <label className="flex items-center justify-between py-1.5 cursor-pointer group">
+                    <span className="text-sm flex items-center gap-2.5">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: layer.color }} />
+                      {layer.label}
                     </span>
-                  ))}
+                    <span className="relative inline-flex items-center shrink-0">
+                      <input
+                        type="checkbox"
+                        className="peer sr-only"
+                        checked={layer.checked}
+                        onChange={(e) => layer.set(e.target.checked)}
+                        aria-label={`Toggle ${layer.label}`}
+                      />
+                      <span className="block w-9 h-5 rounded-full bg-surface-2 peer-checked:bg-brand transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-ground" />
+                      <span className="pointer-events-none absolute left-[3px] top-1/2 -translate-y-1/2 translate-x-0 peer-checked:translate-x-4 w-3.5 h-3.5 rounded-full bg-ink shadow-sm transition-transform" />
+                    </span>
+                  </label>
+
+                  {layer.label === "Data centers" && showDataCenters && (
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 pl-5 pb-1.5 text-[11px] opacity-70">
+                      {[
+                        { c: "#ecab3f", l: "Proposed" },
+                        { c: "#cf7d4a", l: "Under construction" },
+                        { c: "#b7a582", l: "Operating" },
+                        { c: "#7c766c", l: "Cancelled" },
+                      ].map((s) => (
+                        <span key={s.l} className="inline-flex items-center gap-1">
+                          <span className="inline-block w-2 h-2 rounded-full" style={{ background: s.c }} />
+                          {s.l}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
             </div>
           ))}
 
