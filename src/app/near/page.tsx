@@ -36,14 +36,17 @@ export async function generateMetadata({
     // opengraph-image is removed, so set the default here).
     const d = "A sourced snapshot of what's physically near an address: data centers, the power grid, backup-generator emissions, air, and pending decisions.";
     return {
-      title: "Look up an address — Arounded",
+      title: "Look up an address",
       description: d,
       openGraph: { title: "Look up an address — Arounded", description: d, images: [{ url: "/api/og/near", width: 1200, height: 630 }] },
       twitter: { card: "summary_large_image", images: ["/api/og/near"] },
     };
   }
 
-  const title = `What's around ${place.name} — Arounded`;
+  // Plain page title; the layout template adds " · Arounded". Social cards show
+  // standalone, so they keep the explicit brand.
+  const title = `What's around ${place.name}`;
+  const ogTitle = `What's around ${place.name} — Arounded`;
   const description = `Data centers, the power grid, backup-generator emissions, and pending decisions within ${r} miles of ${place.name}. Every source named.`;
   const ogUrl = `/api/og/near?a=${encodeURIComponent(sp.a ?? "")}&r=${r}`;
 
@@ -51,13 +54,13 @@ export async function generateMetadata({
     title,
     description,
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       images: [{ url: ogUrl, width: 1200, height: 630, alt: `What's around ${place.name}` }],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: ogTitle,
       description,
       images: [ogUrl],
     },
