@@ -108,28 +108,25 @@ async function runRouteCheck(spec: RouteSpec): Promise<SourceCheck> {
   }
 }
 
-// Granicus agenda feeds behind the decisions ingest (one per county).
-async function runGranicusCheck(): Promise<SourceCheck[]> {
-  return Promise.all(
-    SOURCES.filter((s) => s.granicus).map(async (s): Promise<SourceCheck> => {
-      const started = Date.now();
-      const base = { key: `granicus-${s.slug}`, label: `Hearings feed (${s.name})`, group: "Decisions" };
-      const url = `${s.granicus!.base}/ViewPublisherRSS.php?view_id=${s.granicus!.currentViewId}&mode=agendas`;
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 12_000);
-        const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "AroundedHealth/1.0" } });
-        clearTimeout(t);
-        const ms = Date.now() - started;
-        if (!res.ok) return { ...base, status: "error", count: null, detail: `HTTP ${res.status}`, ms };
-        const items = parseRss(await res.text());
-        if (items.length === 0) return { ...base, status: "empty", count: 0, detail: "agenda feed returned no meetings", ms };
-        return { ...base, status: "ok", count: items.length, detail: null, ms };
-      } catch (e) {
-        return { ...base, status: "error", count: null, detail: e instanceof Error ? e.message : "fetch failed", ms: Date.now() - started };
-      }
-    })
-  );
+// Granicus agenda feed behind the decisions ingest (one per county).
+type GranicusSource = (typeof SOURCES)[number];
+async function runGranicusCheckOne(s: GranicusSource): Promise<SourceCheck> {
+  const started = Date.now();
+  const base = { key: `granicus-${s.slug}`, label: `Hearings feed (${s.name})`, group: "Decisions" };
+  const url = `${s.granicus!.base}/ViewPublisherRSS.php?view_id=${s.granicus!.currentViewId}&mode=agendas`;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12_000);
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "AroundedHealth/1.0" } });
+    clearTimeout(t);
+    const ms = Date.now() - started;
+    if (!res.ok) return { ...base, status: "error", count: null, detail: `HTTP ${res.status}`, ms };
+    const items = parseRss(await res.text());
+    if (items.length === 0) return { ...base, status: "empty", count: 0, detail: "agenda feed returned no meetings", ms };
+    return { ...base, status: "ok", count: items.length, detail: null, ms };
+  } catch (e) {
+    return { ...base, status: "error", count: null, detail: e instanceof Error ? e.message : "fetch failed", ms: Date.now() - started };
+  }
 }
 
 // The one cached dataset: data_centers is refreshed by the daily cron. Stale =
@@ -152,10 +149,22 @@ async function runFreshnessCheck(): Promise<SourceCheck> {
   }
 }
 
+// Run a check, and if it comes back unhealthy give it one immediate retry —
+// most "down" blips from slow county/federal servers are a single transient
+// timeout that succeeds on a second try. This suppresses the common flap at the
+// source, before the streak gate in the sweep even sees it.
+async function retryCheck(fn: () => Promise<SourceCheck>): Promise<SourceCheck> {
+  const first = await fn();
+  if (first.status === "ok") return first;
+  const second = await fn();
+  return second.status === "ok" ? second : first;
+}
+
 export async function runSourceChecks(): Promise<SourceCheck[]> {
+  const granicusSources = SOURCES.filter((s) => s.granicus);
   const [routes, granicus, freshness] = await Promise.all([
-    Promise.all(ROUTE_CHECKS.map(runRouteCheck)),
-    runGranicusCheck(),
+    Promise.all(ROUTE_CHECKS.map((spec) => retryCheck(() => runRouteCheck(spec)))),
+    Promise.all(granicusSources.map((s) => retryCheck(() => runGranicusCheckOne(s)))),
     runFreshnessCheck(),
   ]);
   return [...routes, freshness, ...granicus];

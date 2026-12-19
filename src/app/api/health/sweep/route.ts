@@ -34,32 +34,41 @@ export async function GET(request: Request) {
   const checks = await runSourceChecks();
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const { data: prevRows } = await admin.from("source_health").select("source,status");
-  const prev = new Map<string, string>();
-  for (const r of (prevRows ?? []) as { source: string; status: string }[]) prev.set(r.source, r.status);
+  // A source must fail on consecutive sweeps before it counts as "down" for
+  // alerting, so a single transient timeout from a slow county/federal server
+  // doesn't page anyone. (The checks also retry once internally; this gate adds
+  // a second layer across runs.)
+  const FAIL_THRESHOLD = 2;
+
+  type Prev = { status: string; fail_streak: number; alerted: boolean; ok_at: string | null };
+  const { data: prevRows } = await admin.from("source_health").select("source,status,fail_streak,alerted,ok_at");
+  const prev = new Map<string, Prev>();
+  for (const r of (prevRows ?? []) as (Prev & { source: string })[]) {
+    prev.set(r.source, { status: r.status, fail_streak: r.fail_streak ?? 0, alerted: r.alerted ?? false, ok_at: r.ok_at ?? null });
+  }
 
   const now = new Date().toISOString();
-  const rows = checks.map((c) => ({
-    source: c.key,
-    label: c.label,
-    status: c.status,
-    count: c.count,
-    detail: c.detail,
-    checked_at: now,
-    ok_at: c.status === "ok" ? now : null, // preserved below for non-ok
-  }));
+  const newlyBad: SourceCheck[] = []; // crossed the failure threshold this run
+  const recovered: SourceCheck[] = []; // came back after we'd alerted it down
 
-  // Keep the last-ok timestamp for sources that aren't ok right now.
-  const { data: okRows } = await admin.from("source_health").select("source,ok_at");
-  const prevOkAt = new Map<string, string | null>();
-  for (const r of (okRows ?? []) as { source: string; ok_at: string | null }[]) prevOkAt.set(r.source, r.ok_at);
-  for (const r of rows) if (r.status !== "ok") r.ok_at = prevOkAt.get(r.source) ?? null;
+  const rows = checks.map((c) => {
+    const p = prev.get(c.key);
+    const common = { source: c.key, label: c.label, status: c.status, count: c.count, detail: c.detail, checked_at: now };
+    if (c.status === "ok") {
+      if (p?.alerted) recovered.push(c);
+      return { ...common, ok_at: now, fail_streak: 0, alerted: false };
+    }
+    const fail_streak = (p?.fail_streak ?? 0) + 1;
+    const crossed = fail_streak >= FAIL_THRESHOLD;
+    const alreadyAlerted = p?.alerted ?? false;
+    if (crossed && !alreadyAlerted) newlyBad.push(c);
+    return { ...common, ok_at: p?.ok_at ?? null, fail_streak, alerted: crossed || alreadyAlerted };
+  });
 
   await admin.from("source_health").upsert(rows, { onConflict: "source" });
 
-  const newlyBad = checks.filter((c) => c.status !== "ok" && (prev.get(c.key) ?? "ok") === "ok");
-  const recovered = checks.filter((c) => c.status === "ok" && prev.has(c.key) && prev.get(c.key) !== "ok");
   const unhealthy = checks.filter((c) => c.status !== "ok");
+  const pending = rows.filter((r) => r.status !== "ok" && !r.alerted).map((r) => r.source); // failing but not yet confirmed
 
   let emailed = false;
   const recipients = await adminRecipients();
@@ -99,6 +108,7 @@ export async function GET(request: Request) {
     unhealthy: unhealthy.length,
     newlyBad: newlyBad.map((c) => c.key),
     recovered: recovered.map((c) => c.key),
+    pending, // failing but under the alert threshold (dampened)
     emailed,
   });
 }
