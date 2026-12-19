@@ -73,7 +73,7 @@ type RouteSpec = {
 
 const ROUTE_CHECKS: RouteSpec[] = [
   { key: "facilities", label: "EPA facilities", group: "Federal / regional", handler: facilities, at: LOUDOUN, radius: 10, expectData: true },
-  { key: "power-plants", label: "Power plants (OSM)", group: "Federal / regional", handler: powerPlants, at: LOUDOUN, radius: 25, expectData: false },
+  { key: "power-plants", label: "Power plants (EIA/HIFLD)", group: "Federal / regional", handler: powerPlants, at: LOUDOUN, radius: 25, expectData: true },
   { key: "substations", label: "Substations (HIFLD)", group: "Power grid", handler: substations, at: LOUDOUN, radius: 10, expectData: true },
   { key: "power-lines", label: "Transmission lines (HIFLD)", group: "Power grid", handler: powerLines, at: LOUDOUN, radius: 10, expectData: true },
   { key: "proposed-lines", label: "Proposed lines (PEC)", group: "Power grid", handler: proposedLines, at: LOUDOUN, radius: 25, expectData: false },
