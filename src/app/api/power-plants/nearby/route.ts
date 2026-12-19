@@ -4,7 +4,24 @@ export const dynamic = "force-dynamic";
 
 // OpenStreetMap power plants via the Overpass API. Data is ODbL-licensed
 // (attribution + share-alike). Queried on demand by location.
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+//
+// The public Overpass instances are frequently overloaded or in maintenance
+// (a single one returns 429/406/504 or a non-JSON error page at random), so we
+// rotate across several global mirrors and use the first that answers cleanly.
+// Env-overridable (comma-separated) so the list can be retargeted without a
+// deploy. Only globally-scoped instances belong here — regional mirrors (e.g.
+// overpass.osm.ch) return 0 results for US queries.
+const OVERPASS_ENDPOINTS: string[] = (
+  process.env.OVERPASS_ENDPOINTS ||
+  "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter"
+)
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+// OSM's usage policy requires an identifying User-Agent; unidentified clients
+// are commonly rejected (this is what caused the 406s this layer was seeing).
+const USER_AGENT = "Arounded/1.0 (civic map; +https://arounded.heykamala.com)";
 
 const MAX_RADIUS_MILES = 25;
 const MILES_TO_METERS = 1609.344;
@@ -35,6 +52,14 @@ function toNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const lat = toNumber(searchParams.get("lat"));
@@ -57,17 +82,51 @@ export async function GET(request: Request) {
     `nwr[power=plant](around:${meters},${lat},${lng});` +
     `out center ${MAX_RESULTS};`;
 
-  try {
-    const res = await fetch(OVERPASS_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `data=${encodeURIComponent(query)}`,
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`Overpass request failed (${res.status})`);
+  // Try each Overpass mirror until one returns parseable JSON. A mirror can
+  // answer with an HTTP error, a non-JSON HTML error page, or a JSON body that
+  // carries a `remark` runtime error — all of which we treat as a miss and move
+  // on, so one flaky instance no longer empties the layer.
+  async function queryOverpass(): Promise<OverpassElement[]> {
+    const errors: string[] = [];
+    for (const url of OVERPASS_ENDPOINTS) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 20_000);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
+          body: `data=${encodeURIComponent(query)}`,
+          cache: "no-store",
+          signal: ctrl.signal,
+        });
+        if (!res.ok) {
+          errors.push(`${hostOf(url)} ${res.status}`);
+          continue;
+        }
+        const text = await res.text();
+        let data: { elements?: OverpassElement[]; remark?: string };
+        try {
+          data = JSON.parse(text);
+        } catch {
+          errors.push(`${hostOf(url)} non-JSON`);
+          continue; // HTML error page
+        }
+        if (data.remark && /error|timed out|runtime/i.test(data.remark)) {
+          errors.push(`${hostOf(url)} remark`);
+          continue;
+        }
+        return data.elements ?? [];
+      } catch (e) {
+        errors.push(`${hostOf(url)} ${e instanceof Error ? e.name : "failed"}`);
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    throw new Error(`all Overpass mirrors failed (${errors.join(", ")})`);
+  }
 
-    const data: { elements?: OverpassElement[] } = await res.json();
-    const elements = data.elements ?? [];
+  try {
+    const elements = await queryOverpass();
 
     const plants: NormalizedPlant[] = elements
       .map((el): NormalizedPlant | null => {
