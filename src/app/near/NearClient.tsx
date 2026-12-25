@@ -165,6 +165,10 @@ function NearInner() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [subOpen, setSubOpen] = useState(false);
+  const [subEmail, setSubEmail] = useState("");
+  const [subStatus, setSubStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [subErr, setSubErr] = useState<string | null>(null);
 
   const placeKey = place ? `${place.center[0]},${place.center[1]},${radius}` : null;
   const loading = placeKey != null && loadedKey !== placeKey;
@@ -177,7 +181,43 @@ function NearInner() {
     setPlace(p);
     setSaved(false);
     setSaveErr(null);
+    setSubOpen(false);
+    setSubStatus("idle");
+    setSubErr(null);
     pushUrl(p, radius);
+  };
+
+  const subscribeEmail = async () => {
+    if (!place) return;
+    const email = subEmail.trim();
+    if (!email) {
+      setSubErr("Enter your email.");
+      return;
+    }
+    setSubStatus("sending");
+    setSubErr(null);
+    try {
+      const label = (place.place_name.split(",")[0] || place.place_name).slice(0, 80);
+      const res = await fetch("/api/place-subscriptions/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          label,
+          lat: place.center[1],
+          lng: place.center[0],
+          radius,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || "Couldn’t subscribe. Try again.");
+      }
+      setSubStatus("sent");
+    } catch (e) {
+      setSubStatus("error");
+      setSubErr(e instanceof Error ? e.message : "Couldn’t subscribe. Try again.");
+    }
   };
 
   const savePlace = async () => {
@@ -564,6 +604,51 @@ function NearInner() {
                     </button>
                   </div>
                   {saveErr && <p className="text-xs text-red-400 mt-2">{saveErr}</p>}
+
+                  <div className="mt-3 print:hidden">
+                    {subStatus === "sent" ? (
+                      <p className="text-xs text-brand leading-relaxed">
+                        Check your inbox — we sent a link to confirm alerts for this address.
+                        No account needed.
+                      </p>
+                    ) : subOpen ? (
+                      <div>
+                        <p className="text-xs opacity-60 mb-2">
+                          We’ll email you when a data center is proposed or changes status, or a
+                          local hearing or comment deadline comes up within {radius} miles. No account —
+                          unsubscribe anytime.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            value={subEmail}
+                            onChange={(e) => setSubEmail(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && subscribeEmail()}
+                            placeholder="you@email.com"
+                            aria-label="Email address for alerts"
+                            className="flex-1 min-w-[12rem] rounded-lg border border-line bg-hover px-3 py-2 text-sm outline-none focus:border-brand/60"
+                          />
+                          <button
+                            onClick={subscribeEmail}
+                            disabled={subStatus === "sending"}
+                            className="px-4 py-2 rounded-lg bg-brand text-brand-ink text-sm font-medium hover:bg-brand-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {subStatus === "sending" ? "Sending…" : "Email me changes"}
+                          </button>
+                        </div>
+                        {subErr && <p className="text-xs text-red-400 mt-2">{subErr}</p>}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setSubOpen(true)}
+                        className="text-xs text-brand/90 hover:text-brand underline underline-offset-2"
+                      >
+                        Prefer email? Get alerts for this address without an account →
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
