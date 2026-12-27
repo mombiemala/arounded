@@ -49,6 +49,35 @@ export const metadata: Metadata = {
   },
 };
 
+// Site-wide structured data: identifies the site and its publisher, and wires
+// the search box to the address-lookup tool. Emitted on every page.
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "Arounded",
+      description: DESCRIPTION,
+      publisher: { "@id": `${SITE_URL}/#org` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/near?a={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#org`,
+      name: "Arounded",
+      url: SITE_URL,
+      description:
+        "A free, transparent map of what surrounds an address — data centers, the power grid, air, and the local decisions that change them.",
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -67,6 +96,10 @@ export default function RootLayout({
             __html:
               "try{var t=localStorage.getItem('arounded-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}",
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
         {children}
       </body>

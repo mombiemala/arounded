@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import { HeroDecor } from "@/src/components/Decor";
 import { supabase } from "@/lib/supabaseClient";
+
+export const metadata: Metadata = {
+  title: "What changed",
+  description:
+    "A running log of what's new and what's changed across Arounded's data — data centers proposed or built, status changes, and local decisions — newest first.",
+  alternates: { canonical: "/changes" },
+};
 
 export const dynamic = "force-dynamic";
 

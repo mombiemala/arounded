@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import { HeroDecor } from "@/src/components/Decor";
 import DecisionSubmitForm from "@/src/components/DecisionSubmitForm";
 import { supabase } from "@/lib/supabaseClient";
+
+export const metadata: Metadata = {
+  title: "Local data-center decisions",
+  description:
+    "Upcoming hearings, board votes, and public-comment deadlines on data centers near you — in Loudoun, Prince William, Fairfax and beyond. Find out when and how to weigh in.",
+  alternates: { canonical: "/decisions" },
+};
 import {
   EVENT_TYPE_LABEL,
   eventTarget,

@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import SourceLink from "@/src/components/SourceLink";
 import { HeroDecor } from "@/src/components/Decor";
+
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "Arounded is a free, independent tool that maps what's physically around an address — data centers, the power grid, air, and the local decisions that change them — with every source named.",
+  alternates: { canonical: "/about" },
+};
 
 const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";

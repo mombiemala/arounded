@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import SourceLink from "@/src/components/SourceLink";
 import { HeroDecor } from "@/src/components/Decor";
+
+export const metadata: Metadata = {
+  title: "Methodology & sources",
+  description:
+    "Where Arounded's data comes from and how it's assembled — data centers, power lines and substations, generator permits, county parcels and zoning, air quality, and local hearings. Every layer, with its source.",
+  alternates: { canonical: "/methodology" },
+};
 
 const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";
