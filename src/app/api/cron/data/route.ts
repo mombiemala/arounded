@@ -2,6 +2,7 @@ import { cronUnauthorized } from "@/lib/cronAuth";
 import { runJobs } from "@/lib/cronRunner";
 import { GET as smokeUpdate } from "@/src/app/api/smoke/update/route";
 import { GET as dataCentersUpdate } from "@/src/app/api/data-centers/update/route";
+import { GET as tagCounties } from "@/src/app/api/data-centers/tag-counties/route";
 import { GET as dailyLog } from "@/src/app/api/conditions/daily-log/route";
 import { GET as healthSweep } from "@/src/app/api/health/sweep/route";
 
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
   return runJobs([
     { name: "smoke/update", handler: smokeUpdate },
     { name: "data-centers/update", handler: dataCentersUpdate },
+    { name: "data-centers/tag-counties", handler: tagCounties },
     { name: "conditions/daily-log", handler: dailyLog },
     { name: "health/sweep", handler: healthSweep },
   ]);
