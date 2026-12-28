@@ -8,6 +8,7 @@ import NotificationsBell from "@/src/components/NotificationsBell";
 
 const NAV_LINKS: [string, string][] = [
   ["/map", "Map"],
+  ["/data-centers", "Data centers"],
   ["/decisions", "Decisions"],
   ["/near", "Look up an address"],
   ["/report", "Report an impact"],
