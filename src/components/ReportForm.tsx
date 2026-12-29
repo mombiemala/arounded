@@ -86,7 +86,7 @@ export default function ReportForm({ initial }: { initial?: PlaceHit | null }) {
     <div className="rounded-xl border-2 border-ink overflow-hidden divide-y divide-line">
       {/* Location */}
       <div className="p-5">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">1 · Where</div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">1 · Where</div>
         {place ? (
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm min-w-0 truncate">{place.place_name}</div>
@@ -126,7 +126,7 @@ export default function ReportForm({ initial }: { initial?: PlaceHit | null }) {
 
       {/* Category */}
       <div className="p-5">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">2 · What</div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">2 · What</div>
         <div className="flex flex-wrap gap-2">
           {IMPACT_CATEGORIES.map((c) => (
             <button
@@ -145,7 +145,7 @@ export default function ReportForm({ initial }: { initial?: PlaceHit | null }) {
 
       {/* Severity */}
       <div className="p-5">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">3 · How strong</div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">3 · How strong</div>
         <div className="flex gap-2">
           {[1, 2, 3].map((s) => (
             <button
@@ -163,7 +163,7 @@ export default function ReportForm({ initial }: { initial?: PlaceHit | null }) {
 
       {/* Description */}
       <div className="p-5">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">4 · Describe it</div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">4 · Describe it</div>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value.slice(0, 1000))}
@@ -184,7 +184,7 @@ export default function ReportForm({ initial }: { initial?: PlaceHit | null }) {
         >
           {submitting ? "Sending…" : "Submit report"}
         </button>
-        <p className="text-[11px] opacity-55 mt-3 leading-relaxed">
+        <p className="text-[11px] opacity-70 mt-3 leading-relaxed">
           Anonymous. No account needed. Nothing is published until a moderator reviews it, and your name and
           exact address are never shown.
         </p>

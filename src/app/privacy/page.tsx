@@ -3,7 +3,7 @@ import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import { HeroDecor } from "@/src/components/Decor";
 
-const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
+const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";
 const section = "py-14 border-t border-line";
 const LAST_UPDATED = "January 2026";
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <h1 className="text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.9] mb-3">
           Useful without being invasive
         </h1>
-        <p className="text-sm opacity-55">Last updated: {LAST_UPDATED}</p>
+        <p className="text-sm opacity-70">Last updated: {LAST_UPDATED}</p>
 
         {/* Intro */}
         <div className="mt-10 max-w-2xl">
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
           <p className="opacity-80 leading-relaxed max-w-2xl text-[15px] mt-5">
             We use this data to power your experience (saved locations and history). We do not sell it.
           </p>
-          <p className="text-xs opacity-55 mt-3 max-w-2xl">
+          <p className="text-xs opacity-70 mt-3 max-w-2xl">
             Email: we don&apos;t send marketing emails by default. If that changes later, it will be opt-in.
           </p>
         </section>
@@ -99,7 +99,7 @@ export default function PrivacyPage() {
               <li key={t} className="py-3 opacity-80">{t}</li>
             ))}
           </ul>
-          <p className="text-xs opacity-55 mt-4 max-w-2xl">
+          <p className="text-xs opacity-70 mt-4 max-w-2xl">
             If we ever add features that use device location automatically, it will be optional and opt-in.
           </p>
         </section>
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
               </div>
             ))}
           </dl>
-          <p className="text-xs opacity-55 mt-4 max-w-2xl">
+          <p className="text-xs opacity-70 mt-4 max-w-2xl">
             These services may process technical information (like IP address) as part of normal web
             requests. Arounded does not use them for ad targeting.
           </p>
@@ -152,7 +152,7 @@ export default function PrivacyPage() {
             <p>
               If account deletion isn&apos;t available in-product yet, you can request deletion by emailing us.
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-70">
               We may retain limited aggregated, anonymized data for reliability and maintenance, but it
               will not contain personally identifying information.
             </p>
@@ -201,11 +201,11 @@ export default function PrivacyPage() {
             <p>If you have questions about privacy or data handling, email:</p>
             <p>
               <strong>Email:</strong>{" "}
-              <a href="mailto:privacy@arounded.com" className="text-brand hover:text-brand-strong">
+              <a href="mailto:privacy@arounded.com" className="text-brand hover:text-brand-strong underline underline-offset-2">
                 privacy@arounded.com
               </a>
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-70">
               (Tip: you can also change this to a domain email you actually control, like
               privacy@heykamala.com, if that&apos;s easier right now.)
             </p>

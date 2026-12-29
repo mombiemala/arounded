@@ -7,7 +7,7 @@ import { getCountyStats } from "@/lib/counties";
 
 export const revalidate = 3600;
 
-const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
+const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3";
 const wrap = "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8";
 
 export const metadata: Metadata = {
@@ -35,7 +35,7 @@ export default async function DataCentersIndex() {
           <p className="mt-4 text-ink-soft max-w-2xl leading-relaxed">
             Counties ranked by how many data centers are proposed, under construction, or operating.
             Pick yours to see each site and the decisions shaping it — or{" "}
-            <Link href="/near" className="text-brand hover:text-brand-strong">check a specific address</Link>.
+            <Link href="/near" className="text-brand hover:text-brand-strong underline underline-offset-2">check a specific address</Link>.
           </p>
         </div>
       </header>
@@ -74,9 +74,9 @@ export default async function DataCentersIndex() {
 
         <p className="mt-10 text-sm text-ink-faint leading-relaxed">
           Data centers via{" "}
-          <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>;
+          <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">FracTracker</a>;
           counties assigned by U.S. Census geography. See{" "}
-          <Link href="/methodology" className="text-brand hover:text-brand-strong">methodology</Link>.
+          <Link href="/methodology" className="text-brand hover:text-brand-strong underline underline-offset-2">methodology</Link>.
         </p>
       </main>
 

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/methodology" },
 };
 
-const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
+const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";
 const section = "py-14 border-t border-line";
 const LAST_UPDATED = "December 2026";
@@ -103,7 +103,7 @@ export default function MethodologyPage() {
         <h1 className="text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.9] mb-3">
           How the map is built
         </h1>
-        <p className="text-sm opacity-55">Last updated: {LAST_UPDATED}</p>
+        <p className="text-sm opacity-80">Last updated: {LAST_UPDATED}</p>
 
         {/* The short version — prose, not a box */}
         <div className="mt-10 max-w-2xl">
@@ -113,7 +113,7 @@ export default function MethodologyPage() {
             overhead, and the civic decisions behind it all. We use public data, name every source,
             and would rather say &quot;unknown&quot; than guess.
           </p>
-          <p className="mt-4 opacity-70 leading-relaxed border-l-2 border-line pl-4">
+          <p className="mt-4 opacity-80 leading-relaxed border-l-2 border-line pl-4">
             For anything urgent — health, evacuation, an emergency — follow your official alerts
             first. Arounded is for context and patterns, not split-second calls.
           </p>
@@ -124,7 +124,7 @@ export default function MethodologyPage() {
           {LAYERS.map((l) => (
             <div key={l.t} className="border-t border-line pt-4">
               <h3 className="font-semibold mb-1">{l.t}</h3>
-              <div className="text-xs opacity-55 mb-1.5">{l.src}</div>
+              <div className="text-xs opacity-80 mb-1.5">{l.src}</div>
               <p className="text-sm opacity-75 leading-relaxed">{l.d}</p>
             </div>
           ))}
@@ -144,10 +144,10 @@ export default function MethodologyPage() {
             </p>
             <p>
               Enter an address and the{" "}
-              <Link href="/near" className="text-brand hover:text-brand-strong">address scorecard</Link>{" "}
+              <Link href="/near" className="text-brand hover:text-brand-strong underline underline-offset-2">address scorecard</Link>{" "}
               pulls all of it together into one shareable page — the named facts within a few miles, not a
               predictive risk score. The{" "}
-              <Link href="/map" className="text-brand hover:text-brand-strong">map</Link>{" "}
+              <Link href="/map" className="text-brand hover:text-brand-strong underline underline-offset-2">map</Link>{" "}
               lets you toggle each layer on its own. We pull from public sources and, in a few places,
               compute simple derived signals (like a &quot;smoke day,&quot; or a heat view of data-center
               density) to make patterns easier to read.
@@ -163,7 +163,7 @@ export default function MethodologyPage() {
           <div className="space-y-8 max-w-2xl">
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Regional tracker</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://www.fractracker.org/data-centers/" label="FracTracker Alliance U.S. Data Centers Tracker" />
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -174,7 +174,7 @@ export default function MethodologyPage() {
                 weekly. A <span className="font-medium">heat view</span> renders the density of these sites
                 so clusters stand out at a glance; it fades out as you zoom in to the individual points.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: the tracker is a documentation effort, so some fields are incomplete and locations may
                 be approximate for early-stage projects. FracTracker data is used here under its
                 non-commercial terms with attribution.
@@ -183,7 +183,7 @@ export default function MethodologyPage() {
 
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Loudoun County parcels (official)</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://geohub-loudoungis.opendata.arcgis.com/" label="Loudoun County GIS — Data Center Parcels" />
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -195,7 +195,7 @@ export default function MethodologyPage() {
                 acreage within your radius so you can see how much data-center land is already entitled
                 nearby.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: parcel attributes reflect the county&apos;s GIS at the time of your query and can lag the
                 latest board action.
               </p>
@@ -203,7 +203,7 @@ export default function MethodologyPage() {
 
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Where a data center can go (zoning)</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://logis.loudoun.gov/" label="Loudoun County — Official Zoning" />
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -212,7 +212,7 @@ export default function MethodologyPage() {
                 data-center use. It answers a question the point layers can&apos;t: not just where data centers
                 are, but where the next one is <span className="italic">allowed</span> to be proposed.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: zoning is a necessary condition, not a guarantee — an eligible parcel still requires its
                 own application, review, and approval. Always confirm a specific site through county
                 permitting.
@@ -229,7 +229,7 @@ export default function MethodologyPage() {
           <div className="space-y-8 max-w-2xl">
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Transmission lines &amp; substations</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://hifld-geoplatform.hub.arcgis.com/" label="HIFLD (Homeland Infrastructure Foundation-Level Data)" />
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -242,7 +242,7 @@ export default function MethodologyPage() {
 
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Proposed substations &amp; routes</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://www.pecva.org/" label="Piedmont Environmental Council (PEC)" />
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -252,7 +252,7 @@ export default function MethodologyPage() {
                 that don&apos;t exist yet but are working through planning — often the ones neighbors find out
                 about late.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: proposed infrastructure moves through review and can be re-routed, delayed, or
                 withdrawn. Treat it as &quot;on the table,&quot; not final.
               </p>
@@ -260,7 +260,7 @@ export default function MethodologyPage() {
 
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Backup diesel generators</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://www.deq.virginia.gov/" label="Virginia DEQ air permits" /> (via PEC)
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
@@ -271,7 +271,7 @@ export default function MethodologyPage() {
                 (nitrogen-oxide) maximums. The scorecard tallies generators, sites, and total permitted NO₂
                 within your radius.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: permitted maximums are ceilings, not measured emissions — real run-hours are typically
                 far lower. They indicate permitted capacity, not what&apos;s actually emitted on a given day.
               </p>
@@ -279,14 +279,14 @@ export default function MethodologyPage() {
 
             <div className="border-t border-line pt-5">
               <h3 className="font-semibold mb-1">Power plants</h3>
-              <div className="text-xs opacity-55 mb-2">
+              <div className="text-xs opacity-80 mb-2">
                 <SourceLink href="https://www.openstreetmap.org/" label="OpenStreetMap" /> (via the Overpass API)
               </div>
               <p className="text-sm opacity-80 leading-relaxed">
                 Power generation facilities are queried on demand from <SourceLink href="https://www.openstreetmap.org/" label="OpenStreetMap" /> for the area
                 you&apos;re viewing, including fuel type and capacity where contributors have tagged them.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 Notes: OpenStreetMap is crowd-sourced, so coverage and detail vary by region.
               </p>
             </div>
@@ -298,7 +298,7 @@ export default function MethodologyPage() {
           <div className={eyebrow}>On demand</div>
           <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight mb-5">EPA facilities</h2>
           <div className="space-y-3 opacity-80 leading-relaxed max-w-2xl text-[15px]">
-            <div className="text-xs opacity-55">
+            <div className="text-xs opacity-80">
               <SourceLink href="https://www.epa.gov/frs" label="EPA Facility Registry Service (FRS)" />
             </div>
             <p>
@@ -306,7 +306,7 @@ export default function MethodologyPage() {
               search API around the area you&apos;re viewing, rather than mirrored — the national registry is far
               too large to store. We show locations and basic attributes from the source data.
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-80">
               Notes: <SourceLink href="https://www.epa.gov/frs" label="EPA" /> records can lag real-world
               openings/closures and may be incomplete in some areas.
             </p>
@@ -321,7 +321,7 @@ export default function MethodologyPage() {
             <p>
               The datasets above describe the built environment. Residents describe what it&apos;s like to live
               next to it. Anyone can{" "}
-              <Link href="/report" className="text-brand hover:text-brand-strong">file a short report</Link>{" "}
+              <Link href="/report" className="text-brand hover:text-brand-strong underline underline-offset-2">file a short report</Link>{" "}
               — noise, light, truck traffic, construction, water, or another impact — tied to a location and a
               severity. Reports are anonymous by design: we never publish or expose who submitted one.
             </p>
@@ -331,7 +331,7 @@ export default function MethodologyPage() {
               the layer focused and resistant to spam. On the map, approved reports are colored by category
               and sized by severity.
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-80">
               Notes: resident reports are first-hand accounts, not verified measurements. They tell you what
               people are experiencing, not a regulated reading — weigh them as lived context alongside the
               official layers.
@@ -359,12 +359,12 @@ export default function MethodologyPage() {
                 least once. We calculate this with geometry-based detection (point-in-polygon), then
                 log it daily for saved places.
               </p>
-              <p className="text-xs opacity-55 mt-2">
+              <p className="text-xs opacity-80 mt-2">
                 It&apos;s a consistent signal for pattern tracking — it does not measure indoor
                 exposure or duration.
               </p>
             </div>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-80">
               Notes: satellite interpretation can miss low-level smoke or fast-changing events.
               Conditions can change quickly within a day.
             </p>
@@ -392,7 +392,7 @@ export default function MethodologyPage() {
               modeled values by mapping the physical air-quality monitors nearby — government and
               research sensors — so you can see where real-world readings actually come from.
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-80">
               Notes: air-quality values can be based on a mix of station observations and models.
               Local micro-conditions may differ from the nearest estimate.
             </p>
@@ -411,7 +411,7 @@ export default function MethodologyPage() {
               depending on the view). These values help explain context around air quality and
               smoke conditions.
             </p>
-            <p className="text-xs opacity-55">
+            <p className="text-xs opacity-80">
               Notes: forecasts are model-based and can vary by elevation, proximity to water,
               and urban heat effects.
             </p>
@@ -425,7 +425,7 @@ export default function MethodologyPage() {
           <p className="opacity-80 leading-relaxed max-w-2xl text-[15px]">
             Data centers, substations, and rezonings get decided at public hearings — often with little
             notice. Arounded surfaces upcoming and recent{" "}
-            <Link href="/decisions" className="text-brand hover:text-brand-strong">decisions</Link>{" "}
+            <Link href="/decisions" className="text-brand hover:text-brand-strong underline underline-offset-2">decisions</Link>{" "}
             so you can see what&apos;s on the agenda near you. These are community- and admin-sourced and
             curated, rather than scraped from a single feed, so coverage is best in the counties we focus on.
           </p>
@@ -439,7 +439,7 @@ export default function MethodologyPage() {
             As datasets refresh, Arounded records when facilities appear or disappear so you can
             see how an area is changing, not just its current state. Those events are summarized
             in plain language on the{" "}
-            <Link href="/changes" className="text-brand hover:text-brand-strong">change log</Link>.
+            <Link href="/changes" className="text-brand hover:text-brand-strong underline underline-offset-2">change log</Link>.
           </p>
         </section>
 

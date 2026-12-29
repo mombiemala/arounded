@@ -93,8 +93,8 @@ export default function Home() {
     <div className="min-h-screen bg-ground text-ink">
       <style>{`
         .hl{background:var(--color-brand);color:var(--color-brand-ink);padding:0 .1em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-        .stamp{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.09em;border:2px solid var(--color-flame);color:var(--color-flame);padding:6px 11px;font-weight:700;display:inline-block}
-        .eyb{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--color-flame);font-weight:700}
+        .stamp{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.09em;border:2px solid var(--color-flame-ink);color:var(--color-flame-ink);padding:6px 11px;font-weight:700;display:inline-block}
+        .eyb{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--color-flame-ink);font-weight:700}
         .flamebtn{background:var(--color-flame);color:#141210}
       `}</style>
       <Navigation />
@@ -103,7 +103,7 @@ export default function Home() {
       <section className={`${WRAP} pt-14 pb-8`}>
         <span className="stamp" style={{ transform: "rotate(-1.5deg)" }}>Free · No login to look</span>
         <h1 className="font-display font-black uppercase mt-7 leading-[0.85] tracking-tight text-[clamp(3rem,10vw,7rem)] max-w-[15ch]">
-          Know what&apos;s <span className="hl">going up</span> <span className="text-flame">around you.</span>
+          Know what&apos;s <span className="hl">going up</span> <span className="text-flame-ink">around you.</span>
         </h1>
         <p className="mt-7 text-lg sm:text-xl max-w-[48ch] font-medium text-ink-soft">
           Data centers, power lines, new construction, the air itself — and the local votes that decide
@@ -132,7 +132,7 @@ export default function Home() {
           </div>
           <div className="rounded-md p-5 flamebtn">
             <div className="font-display font-extrabold uppercase text-2xl leading-none">Before the vote</div>
-            <div className="font-mono text-[11px] tracking-wide mt-2 opacity-80">HEARINGS · DEADLINES</div>
+            <div className="font-mono text-[11px] tracking-wide mt-2 opacity-95">HEARINGS · DEADLINES</div>
             <div className="text-sm mt-2">We flag decisions near you before the comment window closes.</div>
           </div>
           <div className="rounded-md p-5 bg-surface border-2 border-ink">
@@ -195,7 +195,7 @@ export default function Home() {
             ) : upcoming.length === 0 ? (
               <div className="px-4 py-6 text-sm text-ink-soft">
                 No upcoming decisions logged right now.{" "}
-                <Link href="/decisions" className="text-brand hover:text-brand-strong">Browse decisions →</Link>
+                <Link href="/decisions" className="text-brand hover:text-brand-strong underline underline-offset-2">Browse decisions →</Link>
               </div>
             ) : (
               upcoming.map((e, i) => (
@@ -285,7 +285,7 @@ export default function Home() {
       {/* CLOSING */}
       <section className={`${WRAP} py-20 text-center`}>
         <h2 className="font-display font-black uppercase text-[clamp(2.6rem,8vw,5rem)] leading-[0.86]">
-          What&apos;s around <span className="text-flame">your place?</span>
+          What&apos;s around <span className="text-flame-ink">your place?</span>
         </h2>
         <p className="mt-5 text-ink-soft max-w-[44ch] mx-auto text-lg">
           Take a look — it&apos;s free, and you might be surprised what&apos;s within five miles.

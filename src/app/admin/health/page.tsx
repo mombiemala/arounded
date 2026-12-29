@@ -87,13 +87,13 @@ export default function AdminHealthPage() {
           <>
             <p className="text-sm opacity-60 mb-6">
               {checks.length - unhealthy.length}/{checks.length} healthy
-              {unhealthy.length > 0 && <span className="text-flame"> · {unhealthy.length} need attention</span>}
+              {unhealthy.length > 0 && <span className="text-flame-ink"> · {unhealthy.length} need attention</span>}
               {checkedAt && <> · checked {new Date(checkedAt).toLocaleTimeString()}</>}
             </p>
 
             {groups.map((g) => (
               <div key={g} className="mb-6">
-                <div className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-40 mb-2">{g}</div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-65 mb-2">{g}</div>
                 <div className="divide-y divide-line border-t border-line">
                   {checks.filter((c) => c.group === g).map((c) => {
                     const s = STATUS_STYLE[c.status];
@@ -101,7 +101,7 @@ export default function AdminHealthPage() {
                       <div key={c.key} className="flex items-center justify-between gap-3 py-2.5">
                         <div className="min-w-0">
                           <div className="text-sm font-medium truncate">{c.label}</div>
-                          {c.detail && <div className="text-[11px] opacity-55 leading-snug">{c.detail}</div>}
+                          {c.detail && <div className="text-[11px] opacity-70 leading-snug">{c.detail}</div>}
                         </div>
                         <div className="flex items-center gap-3 shrink-0 text-right">
                           <span className="text-[11px] tabular-nums opacity-45">
@@ -121,7 +121,7 @@ export default function AdminHealthPage() {
               </div>
             ))}
 
-            <p className="text-[11px] opacity-40 mt-8 leading-relaxed">
+            <p className="text-[11px] opacity-65 mt-8 leading-relaxed">
               Checks run live against each upstream feed at a known-populated test point in the coverage area.
               The daily cron runs the same sweep and emails admins only when a source changes state.
             </p>

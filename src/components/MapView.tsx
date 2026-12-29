@@ -2515,7 +2515,7 @@ export default function MapView() {
       {/* Left panel (below the map on mobile, beside it on desktop) */}
       <div className="w-full lg:max-w-md border-b lg:border-b-0 lg:border-r border-line p-4 sm:p-5 space-y-5 lg:overflow-y-auto lg:max-h-[calc(100vh-64px)] order-1 lg:order-1">
         <div className="space-y-2">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
             Find a place
           </div>
           <input
@@ -2561,7 +2561,7 @@ export default function MapView() {
         </div>
 
         <div className="space-y-2 pt-4 border-t border-line">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
             Within radius
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -2582,7 +2582,7 @@ export default function MapView() {
         </div>
 
         <div className="space-y-1 pt-4 border-t border-line">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-1">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-1">
             Show on the map
           </div>
 
@@ -2632,7 +2632,7 @@ export default function MapView() {
             },
           ].map((section) => (
             <div key={section.group} className="pt-1.5 first:pt-0">
-              <div className="text-[10px] uppercase tracking-[0.1em] font-mono opacity-40 pb-0.5">
+              <div className="text-[10px] uppercase tracking-[0.1em] font-mono opacity-65 pb-0.5">
                 {section.group}
               </div>
               {section.items.map((layer) => (
@@ -2675,7 +2675,7 @@ export default function MapView() {
             </div>
           ))}
 
-          <div className="text-xs opacity-55 pt-2 leading-relaxed">
+          <div className="text-xs opacity-70 pt-2 leading-relaxed">
             Smoke is a daily NOAA satellite layer.
             {smokeLoading
               ? " Loading plumes…"
@@ -2685,63 +2685,63 @@ export default function MapView() {
           </div>
 
           {showProposed && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Proposed routes are digitized by the Piedmont Environmental Council
               from PJM / Dominion filings. Tap a line for its project and source.
             </div>
           )}
 
           {showAirPermits && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Diesel-generator air permits are from Virginia DEQ (via PEC); marker
               size scales with generator count. Tap for emissions and the permit.
             </div>
           )}
 
           {showReports && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Resident reports are neighbors&apos; first-hand accounts (moderated, not verified).{" "}
-              <Link href="/report" className="text-brand hover:text-brand-strong">Report an impact →</Link>
+              <Link href="/report" className="text-brand hover:text-brand-strong underline underline-offset-2">Report an impact →</Link>
             </div>
           )}
 
           {showCountyDc && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               County parcels are Loudoun County&apos;s official data-center layer (gold = existing, pink =
               proposed). Tap a parcel for status, square footage, and zoning case.
             </div>
           )}
 
           {showCountySubs && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               County substations are Loudoun County&apos;s official layer (violet = existing, teal =
               proposed). Tap one for status, acreage, and its application case.
             </div>
           )}
 
           {showDcZoning && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Shaded areas are Loudoun zoning districts where a data center can be proposed by special
               exception (county criterion). Tap one for the district and its description.
             </div>
           )}
 
           {showPwcDc && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Prince William parcels the county classifies for data-center use (gold = in use, pink =
               vacant land designated for it). Tap a parcel for owner, acreage, and use.
             </div>
           )}
 
           {showPwcZoning && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Shaded area is Prince William&apos;s Data Center Opportunity Zone Overlay — where data
               centers are encouraged by the county. Tap it for the ordinance.
             </div>
           )}
 
           {showFairfaxZoning && (
-            <div className="text-xs opacity-55 leading-relaxed">
+            <div className="text-xs opacity-70 leading-relaxed">
               Shaded areas are Fairfax I-5 / I-6 districts, where data centers are allowed by right
               (county criterion). Tap one for the district.
             </div>
@@ -2749,7 +2749,7 @@ export default function MapView() {
 
           {layerError && <div className="text-xs text-clay">{layerError}</div>}
 
-          <div className="text-xs opacity-55">
+          <div className="text-xs opacity-70">
             {dataCenters.length} data centers in view
             {showCountyDc ? `, ${countyDc?.features.length ?? 0} county parcels` : ""}
             {showCountySubs ? `, ${countySubs?.features.length ?? 0} county substations` : ""}
@@ -2775,7 +2775,7 @@ export default function MapView() {
         </div>
 
         <div className="space-y-2 pt-4 border-t border-line">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
             Air &amp; weather
           </div>
 
@@ -2854,7 +2854,7 @@ export default function MapView() {
 
         <div className="pt-4 border-t border-line text-sm space-y-1">
           <div className="flex items-center justify-between mb-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">This place</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">This place</div>
             <button
               onClick={async () => {
                 try {
@@ -2949,7 +2949,7 @@ export default function MapView() {
 
         {user && savedPlaces.length > 0 && (
           <div className="pt-4 border-t border-line text-sm space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">My places</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">My places</div>
             <div className="space-y-1">
               {savedPlaces.map((p) => (
                 <div

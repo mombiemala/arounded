@@ -135,7 +135,7 @@ function StatTile({ value, label, sub, color }: { value: string; label: string; 
     <div className="rounded-xl border border-line p-4">
       <div className="text-3xl font-bold tabular-nums leading-none" style={color ? { color } : undefined}>{value}</div>
       <div className="text-xs font-medium mt-2">{label}</div>
-      {sub && <div className="text-[11px] opacity-55 mt-0.5 leading-snug">{sub}</div>}
+      {sub && <div className="text-[11px] opacity-70 mt-0.5 leading-snug">{sub}</div>}
     </div>
   );
 }
@@ -358,7 +358,7 @@ function NearInner() {
         <Navigation />
       </div>
       <section className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16 print:py-6">
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3 print:hidden">
+        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3 print:hidden">
           What&apos;s around this address
         </div>
         <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tight leading-[0.9] mb-3 print:hidden">
@@ -378,7 +378,7 @@ function NearInner() {
             <div className="p-6 border-b border-line flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-lg font-semibold truncate">{place.place_name}</div>
-                <div className="text-xs opacity-55 mt-1">
+                <div className="text-xs opacity-70 mt-1">
                   Within {radius} mile{radius === 1 ? "" : "s"} · {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </div>
               </div>
@@ -394,7 +394,7 @@ function NearInner() {
 
             {/* Radius selector */}
             <div className="px-6 py-3 border-b border-line flex items-center gap-2 print:hidden">
-              <span className="text-xs opacity-55 mr-1">Radius</span>
+              <span className="text-xs opacity-70 mr-1">Radius</span>
               {RADII.map((r) => (
                 <button
                   key={r}
@@ -414,9 +414,9 @@ function NearInner() {
               <div className="divide-y divide-line">
                 {/* Data centers */}
                 <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Data centers</div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Data centers</div>
                   {dc == null ? (
-                    <div className="text-sm opacity-55">Couldn&apos;t load right now.</div>
+                    <div className="text-sm opacity-70">Couldn&apos;t load right now.</div>
                   ) : dc.total === 0 ? (
                     <div className="text-sm opacity-70">None tracked within {radius} miles.</div>
                   ) : (
@@ -431,7 +431,7 @@ function NearInner() {
                 {/* Loudoun County official parcels */}
                 {county && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Loudoun County (official)</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Loudoun County (official)</div>
                     <div className="grid grid-cols-3 gap-3">
                       <StatTile value={String(county.existing)} label="Existing parcels" sub={fmtSqft(county.existingSf)} color="#e0a43f" />
                       <StatTile value={String(county.proposed)} label="Proposed parcels" sub={fmtSqft(county.proposedSf)} color="#e64980" />
@@ -439,7 +439,7 @@ function NearInner() {
                     </div>
                     <p className="text-[11px] opacity-50 mt-3 leading-relaxed">
                       Loudoun County&apos;s official parcel data (updated ~every 6 months).{" "}
-                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=countydc`} className="text-brand/90 hover:text-brand">See the parcels</Link>.
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=countydc`} className="text-brand/90 hover:text-brand underline underline-offset-2">See the parcels</Link>.
                     </p>
                   </div>
                 )}
@@ -447,20 +447,20 @@ function NearInner() {
                 {/* Prince William County official parcels + overlay */}
                 {pwc && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Prince William County (official)</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Prince William County (official)</div>
                     <div className="grid grid-cols-3 gap-3">
                       <StatTile value={String(pwc.built)} label="In data-center use" sub="county-classified parcels" color="#e0a43f" />
                       <StatTile value={String(pwc.vacant)} label="Vacant / designated" sub="land held for it" color="#e64980" />
                       <StatTile value={Math.round(pwc.acres).toLocaleString()} label="Acres" sub="data-center parcels" />
                     </div>
                     {pwc.inOverlay && (
-                      <p className="text-[11px] mt-3 leading-relaxed text-flame/90">
+                      <p className="text-[11px] mt-3 leading-relaxed text-flame-ink/90">
                         This radius overlaps the county&apos;s <span className="font-semibold">Data Center Opportunity Zone Overlay</span> — where data centers are encouraged by right.
                       </p>
                     )}
                     <p className="text-[11px] opacity-50 mt-2 leading-relaxed">
                       Prince William County parcel use classification.{" "}
-                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=pwcdc,pwczoning`} className="text-brand/90 hover:text-brand">See the parcels</Link>.
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=pwcdc,pwczoning`} className="text-brand/90 hover:text-brand underline underline-offset-2">See the parcels</Link>.
                     </p>
                   </div>
                 )}
@@ -468,13 +468,13 @@ function NearInner() {
                 {/* Fairfax County by-right districts */}
                 {fairfax && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Fairfax County (official)</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Fairfax County (official)</div>
                     <p className="text-sm leading-relaxed">
                       <span className="font-semibold">{fairfax.districts}</span> industrial district{fairfax.districts === 1 ? "" : "s"} (I-5 / I-6) within {radius} mi where a data center is allowed <span className="font-medium">by right</span>, with no public hearing.
                     </p>
                     <p className="text-[11px] opacity-50 mt-3 leading-relaxed">
                       Fairfax&apos;s by-right data-center zones (Sept 2024 ordinance).{" "}
-                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=ffxzoning`} className="text-brand/90 hover:text-brand">See the districts</Link>.
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=ffxzoning`} className="text-brand/90 hover:text-brand underline underline-offset-2">See the districts</Link>.
                     </p>
                   </div>
                 )}
@@ -482,7 +482,7 @@ function NearInner() {
                 {/* Backup-generator emissions */}
                 {gen && gen.sites > 0 && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Backup diesel generators</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Backup diesel generators</div>
                     <div className="grid grid-cols-3 gap-3">
                       <StatTile value={gen.units.toLocaleString()} label="Permitted generators" sub={`across ${gen.sites} site${gen.sites === 1 ? "" : "s"}`} color="#e8590c" />
                       <StatTile value={`${Math.round(gen.no2).toLocaleString()}`} label="Permitted NO₂" sub="tons / year" color="#e8590c" />
@@ -497,14 +497,14 @@ function NearInner() {
                 {/* Power grid */}
                 {grid && (grid.substations > 0 || grid.proposedSubstations > 0 || grid.proposedProjects.length > 0) && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Power grid</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Power grid</div>
                     <div className="grid grid-cols-3 gap-3">
                       <StatTile value={String(grid.substations)} label="Substations" sub="existing" color="#b197d6" />
                       <StatTile value={String(grid.proposedSubstations)} label="Proposed substations" color="#f06595" />
                       <StatTile value={String(grid.proposedProjects.length)} label="Proposed power lines" sub="transmission projects" color="#e64980" />
                     </div>
                     {grid.proposedProjects.length > 0 && (
-                      <p className="text-[11px] opacity-55 mt-3 leading-snug">
+                      <p className="text-[11px] opacity-70 mt-3 leading-snug">
                         {grid.proposedProjects.slice(0, 4).join(" · ")}
                       </p>
                     )}
@@ -513,7 +513,7 @@ function NearInner() {
 
                 {/* Air now */}
                 <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Air quality now</div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Air quality now</div>
                   {aqi ? (
                     <div className="flex items-center gap-2.5 text-sm">
                       <span className="inline-block w-3 h-3 rounded-full" style={{ background: aqi.color }} />
@@ -521,14 +521,14 @@ function NearInner() {
                       <span className="opacity-60">{aqi.label}</span>
                     </div>
                   ) : (
-                    <div className="text-sm opacity-55">Not available right now.</div>
+                    <div className="text-sm opacity-70">Not available right now.</div>
                   )}
                 </div>
 
                 {/* Also nearby */}
                 {extras && (extras.facilities > 0 || extras.plants > 0) && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Also within {radius} mi</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Also within {radius} mi</div>
                     <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm opacity-80">
                       {extras.facilities > 0 && <span>{extras.facilities} EPA-tracked facilit{extras.facilities === 1 ? "y" : "ies"}</span>}
                       {extras.plants > 0 && <span>{extras.plants} power plant{extras.plants === 1 ? "" : "s"}</span>}
@@ -538,16 +538,16 @@ function NearInner() {
 
                 {/* Resident reports */}
                 <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Resident reports</div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Resident reports</div>
                   {reports.count > 0 ? (
                     <p className="text-sm leading-relaxed">
                       <span className="font-semibold">{reports.count}</span> neighbor{reports.count === 1 ? " has" : "s have"} reported impacts within {radius} mi
                       {reports.top ? <> — most often <span className="font-medium">{categoryLabel(reports.top).toLowerCase()}</span></> : null}.{" "}
-                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=datacenters,reports`} className="text-brand/90 hover:text-brand">See them on the map</Link>.
+                      <Link href={`/map?lat=${place.center[1]}&lng=${place.center[0]}&layers=datacenters,reports`} className="text-brand/90 hover:text-brand underline underline-offset-2">See them on the map</Link>.
                     </p>
                   ) : (
                     <p className="text-sm opacity-70">
-                      No resident reports here yet. <Link href="/report" className="text-brand/90 hover:text-brand">Be the first to add one</Link> — noise, air, light, traffic, or health.
+                      No resident reports here yet. <Link href="/report" className="text-brand/90 hover:text-brand underline underline-offset-2">Be the first to add one</Link> — noise, air, light, traffic, or health.
                     </p>
                   )}
                 </div>
@@ -555,7 +555,7 @@ function NearInner() {
                 {/* Upcoming decisions */}
                 {events.length > 0 && (
                   <div className="p-6">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">Pending decisions</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">Pending decisions</div>
                     <ul className="space-y-2.5">
                       {events.map((e) => {
                         const t = eventTarget(e);
@@ -573,11 +573,11 @@ function NearInner() {
                 {/* Sources / CTA */}
                 <div className="p-6 bg-brand/[0.04]">
                   <p className="text-xs opacity-60 leading-relaxed">
-                    Sources: data centers via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>;
-                    grid via <a href="https://hifld-geoplatform.hub.arcgis.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">HIFLD</a> &amp; <a href="https://www.pecva.org/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">PEC</a>;
-                    generator permits via <a href="https://www.deq.virginia.gov/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Virginia DEQ</a>;
+                    Sources: data centers via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">FracTracker</a>;
+                    grid via <a href="https://hifld-geoplatform.hub.arcgis.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">HIFLD</a> &amp; <a href="https://www.pecva.org/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">PEC</a>;
+                    generator permits via <a href="https://www.deq.virginia.gov/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">Virginia DEQ</a>;
                     county parcels &amp; zoning via Loudoun, Prince William &amp; Fairfax County GIS;
-                    air via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">Open-Meteo</a>;
+                    air via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">Open-Meteo</a>;
                     hearings community- and admin-sourced. The actual, named facts around this address — not a predictive risk score.
                   </p>
                   <div className="flex flex-wrap gap-3 mt-4 print:hidden">

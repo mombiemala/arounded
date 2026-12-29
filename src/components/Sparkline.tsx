@@ -14,7 +14,7 @@ export default function Sparkline({
   const nums = points.filter((p): p is { v: number; i: number } => p.v != null);
   if (nums.length < 2) {
     return (
-      <div style={{ height }} className="flex items-center text-[11px] opacity-40">
+      <div style={{ height }} className="flex items-center text-[11px] opacity-65">
         Not enough history yet
       </div>
     );

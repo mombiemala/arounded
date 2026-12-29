@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
+const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";
 const section = "py-16 border-t border-line";
 
@@ -55,7 +55,7 @@ const PRINCIPLES = [
     d: (
       <>
         Every layer names its source so you can check it yourself. See the{" "}
-        <Link href="/methodology" className="text-brand hover:text-brand-strong">methodology</Link>.
+        <Link href="/methodology" className="text-brand hover:text-brand-strong underline underline-offset-2">methodology</Link>.
       </>
     ),
   },
@@ -68,7 +68,7 @@ const PRINCIPLES = [
     d: (
       <>
         We don&apos;t sell your data or track you across the web. Read our{" "}
-        <Link href="/privacy" className="text-brand hover:text-brand-strong">privacy policy</Link>.
+        <Link href="/privacy" className="text-brand hover:text-brand-strong underline underline-offset-2">privacy policy</Link>.
       </>
     ),
   },
@@ -108,7 +108,7 @@ export default function AboutPage() {
             <p>
               Arounded focuses on that context: consistent daily signals, clearly-sourced layers, and
               a{" "}
-              <Link href="/changes" className="text-brand hover:text-brand-strong">change log</Link>{" "}
+              <Link href="/changes" className="text-brand hover:text-brand-strong underline underline-offset-2">change log</Link>{" "}
               so you can see what moved and when.
             </p>
           </div>
@@ -122,7 +122,7 @@ export default function AboutPage() {
             {LAYERS.map((l) => (
               <div key={l.t} className="border-t border-line pt-4">
                 <h3 className="font-semibold mb-1">{l.t}</h3>
-                <div className="text-xs opacity-55 mb-1.5">{l.src}</div>
+                <div className="text-xs opacity-70 mb-1.5">{l.src}</div>
                 <p className="text-sm opacity-75 leading-relaxed">{l.d}</p>
               </div>
             ))}

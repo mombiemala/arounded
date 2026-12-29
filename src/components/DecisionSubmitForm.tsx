@@ -104,9 +104,9 @@ export default function DecisionSubmitForm() {
   if (!user) {
     return (
       <div className="border-t border-line pt-6">
-        <p className="text-sm opacity-70 leading-relaxed">
+        <p className="text-sm text-ink-soft leading-relaxed">
           Know about a hearing or comment deadline near a data center?{" "}
-          <Link href="/login" className="text-brand hover:text-brand-strong">Sign in</Link> to add it —
+          <Link href="/login" className="text-brand hover:text-brand-strong underline underline-offset-2">Sign in</Link> to add it —
           neighbors who saved that area get alerted.
         </p>
       </div>
@@ -216,7 +216,7 @@ export default function DecisionSubmitForm() {
             <textarea id="ev-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={field} />
           </div>
 
-          <p className="text-xs opacity-55 leading-relaxed">
+          <p className="text-xs opacity-70 leading-relaxed">
             Your entry appears immediately, badged &quot;unconfirmed,&quot; and alerts people who saved that area.
             We review submissions to confirm them. Always verify time &amp; how to participate with the jurisdiction.
           </p>

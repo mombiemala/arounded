@@ -109,7 +109,7 @@ export default function LoginPage() {
         </nav>
 
         <div className="rounded-xl border-2 border-ink p-8">
-          <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3">
+          <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3">
             Your places
           </div>
           <h1 className="text-4xl font-black uppercase tracking-tight mb-2">Sign in</h1>

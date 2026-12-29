@@ -14,7 +14,7 @@ export default function ReportPage() {
     <div className="min-h-screen bg-ground text-ink">
       <Navigation />
       <section className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3">
+        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3">
           Resident reports
         </div>
         <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tight leading-[0.9] mb-3">

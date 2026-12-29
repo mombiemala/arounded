@@ -16,7 +16,7 @@
 
   --color-ink: #141210;
   --color-ink-soft: #514b3e;
-  --color-ink-faint: #8a8371;
+  --color-ink-faint: #6a6252;      /* darkened for WCAG AA (4.5:1 on newsprint) */
 
   --color-line: rgba(20, 18, 16, 0.16);
   --color-line-soft: rgba(20, 18, 16, 0.09);
@@ -24,7 +24,8 @@
   --color-brand: #1230a8;         /* press blue — primary accent */
   --color-brand-strong: #0e2790;
   --color-brand-ink: #f5f1e5;     /* text on blue */
-  --color-flame: #ef5320;         /* orange signal / CTA */
+  --color-flame: #ef5320;         /* orange signal — backgrounds/CTA (dark text on it passes AA) */
+  --color-flame-ink: #b5380f;     /* orange as TEXT — AA (4.5:1) on newsprint; use for eyebrows/labels */
   --color-clay: #ef5320;          /* alias: warm signal / data */
   --color-honey: #e0a52f;
   --color-sun: #e0a52f;
@@ -46,13 +47,14 @@
     --color-hover: rgba(240, 233, 218, 0.06);
     --color-ink: #f0e9da;
     --color-ink-soft: #b7af9b;
-    --color-ink-faint: #857c68;
+    --color-ink-faint: #9a917b;
     --color-line: rgba(240, 233, 218, 0.16);
     --color-line-soft: rgba(240, 233, 218, 0.08);
     --color-brand: #6f8dff;
     --color-brand-strong: #8aa1ff;
     --color-brand-ink: #0b1024;
     --color-flame: #ff6a33;
+    --color-flame-ink: #ff6a33;
     --color-clay: #ff6a33;
     --color-honey: #e8b552;
     --color-sun: #e8b552;
@@ -69,13 +71,14 @@
   --color-hover: rgba(240, 233, 218, 0.06);
   --color-ink: #f0e9da;
   --color-ink-soft: #b7af9b;
-  --color-ink-faint: #857c68;
+  --color-ink-faint: #9a917b;
   --color-line: rgba(240, 233, 218, 0.16);
   --color-line-soft: rgba(240, 233, 218, 0.08);
   --color-brand: #6f8dff;
   --color-brand-strong: #8aa1ff;
   --color-brand-ink: #0b1024;
   --color-flame: #ff6a33;
+  --color-flame-ink: #ff6a33;
   --color-clay: #ff6a33;
   --color-honey: #e8b552;
   --color-sun: #e8b552;

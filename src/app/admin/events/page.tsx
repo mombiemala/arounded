@@ -68,7 +68,7 @@ export default function AdminEventsPage() {
     <div className="min-h-screen bg-ground text-ink">
       <Navigation />
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3">Moderation</div>
+        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3">Moderation</div>
         <h1 className="text-5xl font-black uppercase tracking-tight leading-[0.9] mb-4">Review submissions</h1>
         <p className="opacity-70 leading-relaxed max-w-2xl mb-10">
           Community-submitted hearings appear live, badged &quot;unconfirmed.&quot; Auto-ingested candidates from
@@ -80,7 +80,7 @@ export default function AdminEventsPage() {
 
         {state === "signedout" && (
           <p className="border-l-2 border-line pl-4 text-sm opacity-70">
-            <Link href="/login" className="text-brand hover:text-brand-strong">Sign in</Link> with an admin
+            <Link href="/login" className="text-brand hover:text-brand-strong underline underline-offset-2">Sign in</Link> with an admin
             account to review submissions.
           </p>
         )}
@@ -95,7 +95,7 @@ export default function AdminEventsPage() {
         {state === "ready" && <AdminEventForm onCreated={load} />}
 
         {state === "ready" && (
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80 mb-3">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand mb-3">
             Awaiting review
           </div>
         )}
@@ -116,7 +116,7 @@ export default function AdminEventsPage() {
                   <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] opacity-55">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] opacity-70">
                           {EVENT_TYPE_LABEL[e.event_type] ?? e.event_type}
                           {place ? ` · ${place}` : ""}
                         </span>
@@ -140,7 +140,7 @@ export default function AdminEventsPage() {
                       {e.description && <p className="text-sm opacity-70 mt-1.5 max-w-xl">{e.description}</p>}
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs">
                         {e.how_to_comment_url && (
-                          <a href={e.how_to_comment_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:text-brand-strong">
+                          <a href={e.how_to_comment_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:text-brand-strong underline underline-offset-2">
                             Comment link
                           </a>
                         )}
