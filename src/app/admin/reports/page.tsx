@@ -69,20 +69,20 @@ export default function AdminReportsPage() {
     <div className="min-h-screen bg-ground text-ink">
       <Navigation />
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3">Moderation</div>
+        <div className="font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3">Moderation</div>
         <h1 className="text-5xl font-black uppercase tracking-tight leading-[0.9] mb-4">Resident reports</h1>
         <p className="opacity-70 leading-relaxed max-w-2xl mb-10">
           Anonymous reports from residents. Nothing is public until you approve it. Approve genuine first-hand
           accounts; reject spam, abuse, or anything off-topic. We don&apos;t verify the underlying claim — just
           keep the queue clean.{" "}
-          <Link href="/admin/events" className="text-brand hover:text-brand-strong">Hearings queue →</Link>
+          <Link href="/admin/events" className="text-brand hover:text-brand-strong underline underline-offset-2">Hearings queue →</Link>
         </p>
 
         {state === "loading" && <p className="opacity-60 text-sm">Loading…</p>}
 
         {state === "signedout" && (
           <p className="border-l-2 border-line pl-4 text-sm opacity-70">
-            <Link href="/login" className="text-brand hover:text-brand-strong">Sign in</Link> with an admin
+            <Link href="/login" className="text-brand hover:text-brand-strong underline underline-offset-2">Sign in</Link> with an admin
             account to review reports.
           </p>
         )}
@@ -111,12 +111,12 @@ export default function AdminReportsPage() {
                       <span className="font-mono text-[10px] uppercase tracking-[0.08em] opacity-70">
                         {categoryLabel(r.category)} · {SEVERITY_LABEL[r.severity] ?? r.severity}
                       </span>
-                      <span className="font-mono text-[10px] opacity-40">
+                      <span className="font-mono text-[10px] opacity-65">
                         {new Date(r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                       </span>
                     </div>
                     {r.description && <p className="text-sm leading-relaxed">{r.description}</p>}
-                    <div className="text-xs opacity-55 mt-1.5">
+                    <div className="text-xs opacity-70 mt-1.5">
                       {r.address_label ?? `${r.lat.toFixed(3)}, ${r.lng.toFixed(3)}`}
                     </div>
                   </div>

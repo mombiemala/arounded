@@ -16,7 +16,7 @@ export const revalidate = 3600;
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://arounded.heykamala.com").replace(/\/$/, "");
 
-const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame font-bold mb-3";
+const eyebrow = "font-mono text-xs uppercase tracking-[0.16em] text-flame-ink font-bold mb-3";
 const wrap = "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8";
 
 // Pre-render the busiest counties; any other tagged county still renders on demand.
@@ -107,9 +107,9 @@ export default async function CountyPage({ params }: Params) {
           </h1>
           <p className="mt-4 text-ink-soft max-w-2xl leading-relaxed">
             {c.total} known data center{c.total === 1 ? "" : "s"} in {place}, by status. Data centers
-            via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand">FracTracker</a>;
+            via <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">FracTracker</a>;
             counties assigned by U.S. Census geography. See{" "}
-            <Link href="/methodology" className="text-brand hover:text-brand-strong">methodology</Link>.
+            <Link href="/methodology" className="text-brand hover:text-brand-strong underline underline-offset-2">methodology</Link>.
           </p>
         </div>
       </header>
@@ -152,7 +152,7 @@ export default async function CountyPage({ params }: Params) {
         <p className="mt-12 text-sm text-ink-faint leading-relaxed">
           Counts reflect sites currently in Arounded&apos;s data and can lag real-world changes.
           Always confirm specifics with the county. Want alerts when something changes in {c.county}?{" "}
-          <Link href="/near" className="text-brand hover:text-brand-strong">Save an address.</Link>
+          <Link href="/near" className="text-brand hover:text-brand-strong underline underline-offset-2">Save an address.</Link>
         </p>
       </main>
 

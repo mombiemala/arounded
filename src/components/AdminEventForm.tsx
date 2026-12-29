@@ -121,7 +121,7 @@ export default function AdminEventForm({ onCreated }: { onCreated: () => void })
         </button>
       ) : (
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line p-5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">New hearing</div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">New hearing</div>
 
           <div>
             <label htmlFor="a-title" className={labelCls}>Title</label>

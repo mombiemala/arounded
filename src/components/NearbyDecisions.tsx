@@ -52,10 +52,10 @@ export default function NearbyDecisions({ lat, lng }: { lat: number; lng: number
   return (
     <div className="pt-4 border-t border-line">
       <div className="flex items-center justify-between mb-2">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
           Upcoming decisions nearby
         </div>
-        <Link href="/decisions" className="text-[11px] text-brand hover:text-brand-strong">
+        <Link href="/decisions" className="text-[11px] text-brand hover:text-brand-strong underline underline-offset-2">
           All →
         </Link>
       </div>
@@ -86,7 +86,7 @@ export default function NearbyDecisions({ lat, lng }: { lat: number; lng: number
                     href={e.how_to_comment_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-brand hover:text-brand-strong"
+                    className="text-brand hover:text-brand-strong underline underline-offset-2"
                   >
                     Comment →
                   </a>

@@ -220,7 +220,7 @@ export default function NotificationsBell() {
           )}
 
           <div className="border-t border-line px-3 py-3 space-y-3">
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand/80">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
               Alert settings
             </div>
             <SwitchRow label="Email me about nearby changes" checked={emailAlerts} onChange={toggleEmailAlerts} />
