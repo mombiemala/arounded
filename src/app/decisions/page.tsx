@@ -4,6 +4,7 @@ import Navigation from "@/src/components/Navigation";
 import Footer from "@/src/components/Footer";
 import { HeroDecor } from "@/src/components/Decor";
 import DecisionSubmitForm from "@/src/components/DecisionSubmitForm";
+import CommentHelper from "@/src/components/CommentHelper";
 import { supabase } from "@/lib/supabaseClient";
 
 export const metadata: Metadata = {
@@ -146,6 +147,15 @@ export default async function DecisionsPage() {
                     </a>
                   )}
                 </div>
+                <CommentHelper
+                  eventId={featured.id}
+                  title={featured.title}
+                  jurisdictionName={jz?.name}
+                  state={jz?.state}
+                  eventType={featured.event_type}
+                  dateLabel={formatEventDate(eventTarget(featured), jz?.timezone)}
+                  howToUrl={featured.how_to_comment_url}
+                />
               </div>
             </div>
           );
@@ -213,6 +223,15 @@ export default async function DecisionsPage() {
                         </a>
                       )}
                     </div>
+                    <CommentHelper
+                      eventId={e.id}
+                      title={e.title}
+                      jurisdictionName={jz?.name}
+                      state={jz?.state}
+                      eventType={e.event_type}
+                      dateLabel={formatEventDate(target, jz?.timezone)}
+                      howToUrl={e.how_to_comment_url}
+                    />
                   </div>
                 </li>
               );
