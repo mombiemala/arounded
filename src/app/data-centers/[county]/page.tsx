@@ -10,6 +10,7 @@ import {
   getCountyFacilities,
   statusLabel,
 } from "@/lib/counties";
+import { fmtMw, fmtSqft, estWaterRange } from "@/lib/dcScale";
 
 // Refresh counts hourly; the underlying data updates daily via cron.
 export const revalidate = 3600;
@@ -66,6 +67,18 @@ export default async function CountyPage({ params }: Params) {
 
   const facilities = await getCountyFacilities(c.state, c.county);
   const place = `${c.county}, ${c.state}`;
+
+  // Capacity (MW) and footprint (sq ft) are sourced facts, aggregated from the
+  // sites that report them (not every site does). Cancelled sites are excluded.
+  const active = facilities.filter((f) => f.status !== "cancelled");
+  const totalMw = active.reduce((s, f) => s + (f.capacity_mw ?? 0), 0);
+  const mwSites = active.filter((f) => (f.capacity_mw ?? 0) > 0).length;
+  const totalSqft = active.reduce((s, f) => s + (f.size_sqft ?? 0), 0);
+  const sqftSites = active.filter((f) => (f.size_sqft ?? 0) > 0).length;
+  const mwLabel = fmtMw(totalMw);
+  const sqftLabel = fmtSqft(totalSqft);
+  const waterLabel = estWaterRange(totalMw);
+  const hasScale = Boolean(mwLabel || sqftLabel);
   const mapHref =
     c.avg_lat != null && c.avg_lng != null ? `/map?lat=${c.avg_lat}&lng=${c.avg_lng}` : "/map";
 
@@ -133,18 +146,80 @@ export default async function CountyPage({ params }: Params) {
           </Link>
         </div>
 
+        {hasScale && (
+          <section className="mt-12 border-t border-line pt-8">
+            <h2 className="font-display text-2xl font-bold mb-2">Scale &amp; resources</h2>
+            <p className="text-sm text-ink-soft max-w-2xl leading-relaxed mb-6">
+              Totals across the sites that report a figure — not every site does, so treat these as
+              a floor, not a full count.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {mwLabel && (
+                <div className="rounded-xl border border-line p-4">
+                  <div className="font-display text-3xl font-extrabold text-ink tabular-nums">{mwLabel}</div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-faint mt-1">
+                    Power capacity
+                  </div>
+                  <p className="text-xs text-ink-faint mt-2 leading-relaxed">
+                    Across {mwSites} site{mwSites === 1 ? "" : "s"} reporting a capacity figure.
+                  </p>
+                </div>
+              )}
+              {sqftLabel && (
+                <div className="rounded-xl border border-line p-4">
+                  <div className="font-display text-3xl font-extrabold text-ink tabular-nums">{sqftLabel}</div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-faint mt-1">
+                    Building footprint
+                  </div>
+                  <p className="text-xs text-ink-faint mt-2 leading-relaxed">
+                    Across {sqftSites} site{sqftSites === 1 ? "" : "s"} reporting floor area.
+                  </p>
+                </div>
+              )}
+              {waterLabel && (
+                <div className="rounded-xl border border-line p-4">
+                  <div className="font-display text-3xl font-extrabold text-ink tabular-nums">{waterLabel}</div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-faint mt-1">
+                    Est. cooling water
+                  </div>
+                  <p className="text-xs text-ink-faint mt-2 leading-relaxed">
+                    A rough estimate, not a reported figure — derived from power capacity at
+                    ~0.5–1.8 L/kWh, assuming continuous operation. Real use varies widely with
+                    cooling design.
+                  </p>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-ink-faint mt-4 leading-relaxed">
+              Capacity and footprint are drawn from{" "}
+              <a href="https://www.fractracker.org/data-centers/" target="_blank" rel="noopener noreferrer" className="text-brand/90 hover:text-brand underline underline-offset-2">FracTracker</a>{" "}
+              site notes where reported. Water is an order-of-magnitude estimate for context only.
+            </p>
+          </section>
+        )}
+
         {facilities.length > 0 && (
           <section className="mt-12 border-t border-line pt-8">
             <h2 className="font-display text-2xl font-bold mb-5">Every known site</h2>
             <ul className="divide-y divide-line">
-              {facilities.map((f) => (
-                <li key={f.id} className="py-3 flex items-center justify-between gap-4">
-                  <span className="text-sm">{f.name || "Unnamed data center"}</span>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-faint shrink-0">
-                    {statusLabel(f.status)}
-                  </span>
-                </li>
-              ))}
+              {facilities.map((f) => {
+                const mw = fmtMw(f.capacity_mw);
+                const sqft = fmtSqft(f.size_sqft);
+                const meta = [mw, sqft].filter(Boolean).join(" · ");
+                return (
+                  <li key={f.id} className="py-3 flex items-center justify-between gap-4">
+                    <span className="min-w-0">
+                      <span className="text-sm block truncate">{f.name || "Unnamed data center"}</span>
+                      {meta && (
+                        <span className="font-mono text-[11px] text-ink-faint tabular-nums">{meta}</span>
+                      )}
+                    </span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-faint shrink-0">
+                      {statusLabel(f.status)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
