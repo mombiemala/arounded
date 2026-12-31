@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/useAuth";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import NotificationsBell from "@/src/components/NotificationsBell";
+import AdminPendingBadge from "@/src/components/AdminPendingBadge";
 
 const NAV_LINKS: [string, string][] = [
   ["/map", "Map"],
@@ -99,6 +100,7 @@ export default function Navigation() {
               ))}
             </div>
 
+            {user && <AdminPendingBadge />}
             {user && <NotificationsBell />}
 
             <button
