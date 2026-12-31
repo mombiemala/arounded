@@ -18,34 +18,50 @@ const section = "py-16 border-t border-line";
 
 const LAYERS = [
   {
-    t: "Wildfire smoke",
-    src: <SourceLink href="https://www.ospo.noaa.gov/Products/land/hms.html" label="NOAA HMS" />,
-    d: "Daily satellite smoke plumes.",
-  },
-  {
-    t: "Air & weather",
-    src: (
-      <>
-        <SourceLink href="https://open-meteo.com/en/docs" label="Open-Meteo" /> &amp;{" "}
-        <SourceLink href="https://openaq.org/" label="OpenAQ" />
-      </>
-    ),
-    d: "AQI, PM2.5, conditions, and monitoring stations.",
-  },
-  {
     t: "Data centers",
     src: <SourceLink href="https://www.fractracker.org/data-centers/" label="FracTracker" />,
-    d: "Proposed & operating sites, by status.",
+    d: "Proposed, under construction, and operating sites, by status — and browsable by county.",
   },
   {
-    t: "Facilities & power",
+    t: "Local decisions",
+    src: <>County agendas (Granicus) &amp; community reports</>,
+    d: "Public hearings, board votes, and comment deadlines on data-center projects — so you can weigh in before approvals.",
+  },
+  {
+    t: "Power grid",
+    src: (
+      <>
+        <SourceLink href="https://hifld-geoplatform.hub.arcgis.com/" label="HIFLD" /> &amp;{" "}
+        <SourceLink href="https://www.pecva.org/" label="PEC" />
+      </>
+    ),
+    d: "Substations, transmission lines, and proposed grid infrastructure.",
+  },
+  {
+    t: "County zoning",
+    src: <>Loudoun, Prince William &amp; Fairfax County GIS</>,
+    d: "Parcels and the zoning that says where data centers can be built.",
+  },
+  {
+    t: "Air & smoke",
+    src: (
+      <>
+        <SourceLink href="https://open-meteo.com/en/docs" label="Open-Meteo" />,{" "}
+        <SourceLink href="https://openaq.org/" label="OpenAQ" /> &amp;{" "}
+        <SourceLink href="https://www.ospo.noaa.gov/Products/land/hms.html" label="NOAA HMS" />
+      </>
+    ),
+    d: "AQI, PM2.5, monitoring stations, and daily satellite wildfire smoke.",
+  },
+  {
+    t: "Facilities & generators",
     src: (
       <>
         <SourceLink href="https://www.epa.gov/frs" label="EPA FRS" /> &amp;{" "}
-        <SourceLink href="https://www.openstreetmap.org/" label="OpenStreetMap" />
+        <SourceLink href="https://www.deq.virginia.gov/" label="Virginia DEQ" />
       </>
     ),
-    d: "Regulated sites and power plants nearby.",
+    d: "Regulated sites nearby and backup-generator air permits.",
   },
 ];
 
@@ -62,6 +78,17 @@ const PRINCIPLES = [
   {
     t: "Free and open access",
     d: "The core map is free, with no account required to explore.",
+  },
+  {
+    t: "Built for action",
+    d: (
+      <>
+        Awareness is only useful if you can act on it. Save a place for{" "}
+        <Link href="/decisions" className="text-brand hover:text-brand-strong underline underline-offset-2">decision alerts</Link>,
+        or get email updates without an account — and when a hearing comes up, draft a public comment
+        in your own words right from the decision.
+      </>
+    ),
   },
   {
     t: "Privacy-respecting",
@@ -88,28 +115,33 @@ export default function AboutPage() {
           A clearer view of what&apos;s around you
         </h1>
         <p className="text-lg opacity-85 leading-relaxed max-w-2xl">
-          Arounded is a free, transparent map for understanding the environment around the places
-          you care about — and how it changes over time. Wildfire smoke, air quality, heat, and
-          nearby facilities, drawn from public data sources you can verify.
+          Arounded is a free, independent map of what&apos;s physically going up around an address —
+          data centers, the power grid that feeds them, air and smoke, and the local decisions that
+          approve them — drawn from public sources you can verify, so you hear about a change while
+          you can still weigh in.
         </p>
 
         {/* Why it exists */}
         <section className={`${section} mt-6`}>
           <div className={eyebrow}>Why it exists</div>
           <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight mb-6">
-            Context beats a single number
+            Named facts, not a black-box score
           </h2>
           <div className="space-y-4 opacity-80 leading-relaxed max-w-2xl">
             <p>
-              Most tools show you a single number for right now. Real decisions — when to spend time
-              outdoors, whether a neighborhood fits your family, what&apos;s being built nearby — need
-              context over weeks and months, not just a snapshot.
+              The data-center build-out is reshaping whole regions — starting with Virginia&apos;s
+              corridor in Loudoun, Prince William, and Fairfax — and most of it is decided at local
+              hearings few people hear about until the approvals are already in place.
             </p>
             <p>
-              Arounded focuses on that context: consistent daily signals, clearly-sourced layers, and
-              a{" "}
+              Arounded puts the actual, sourced facts around an address in one place: what&apos;s
+              proposed and operating, the grid and zoning behind it, the air around it, and the{" "}
+              <Link href="/decisions" className="text-brand hover:text-brand-strong underline underline-offset-2">upcoming decisions</Link>{" "}
+              you can still shape. Save a place and we&apos;ll email you when something changes nearby.
+              Browse <Link href="/data-centers" className="text-brand hover:text-brand-strong underline underline-offset-2">data centers by county</Link>,
+              or see the{" "}
               <Link href="/changes" className="text-brand hover:text-brand-strong underline underline-offset-2">change log</Link>{" "}
-              so you can see what moved and when.
+              of what moved and when.
             </p>
           </div>
         </section>
