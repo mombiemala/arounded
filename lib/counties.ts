@@ -64,12 +64,18 @@ export function statusLabel(status: string | null): string {
   return (status && STATUS_LABEL[status]) || "Unknown";
 }
 
-export type CountyFacility = { id: string; name: string | null; status: string | null };
+export type CountyFacility = {
+  id: string;
+  name: string | null;
+  status: string | null;
+  capacity_mw: number | null;
+  size_sqft: number | null;
+};
 
 export async function getCountyFacilities(state: string, county: string): Promise<CountyFacility[]> {
   const { data, error } = await supabase
     .from("data_centers")
-    .select("id,name,status")
+    .select("id,name,status,capacity_mw,size_sqft")
     .eq("state", state)
     .eq("county", county)
     .limit(500);
