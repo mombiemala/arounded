@@ -17,11 +17,15 @@ type Row = Omit<CivicEvent, "jurisdiction"> & {
   jurisdiction: { name: string | null; state: string | null } | null;
 };
 
+type EditForm = { title: string; description: string; how_to_comment_url: string };
+
 export default function AdminEventsPage() {
   const { loading: authLoading } = useAuth();
   const [state, setState] = useState<"loading" | "denied" | "ready" | "signedout">("loading");
   const [events, setEvents] = useState<Row[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<EditForm>({ title: "", description: "", how_to_comment_url: "" });
 
   const token = useCallback(async () => {
     const { data } = await createBrowserClient().auth.getSession();
@@ -64,6 +68,34 @@ export default function AdminEventsPage() {
     }
   };
 
+  const startEdit = (e: Row) => {
+    setEditId(e.id);
+    setForm({
+      title: e.title ?? "",
+      description: e.description ?? "",
+      how_to_comment_url: e.how_to_comment_url ?? "",
+    });
+  };
+
+  // Clean up an auto-detected candidate's title/details before publishing it.
+  const saveEdit = async (id: string) => {
+    setBusy(id);
+    try {
+      const t = await token();
+      const res = await fetch("/api/civic-events/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+        body: JSON.stringify({ id, action: "edit", ...form }),
+      });
+      if (res.ok) {
+        setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, ...form } : e)));
+        setEditId(null);
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-ground text-ink">
       <Navigation />
@@ -72,8 +104,10 @@ export default function AdminEventsPage() {
         <h1 className="text-5xl font-black uppercase tracking-tight leading-[0.9] mb-4">Review submissions</h1>
         <p className="opacity-70 leading-relaxed max-w-2xl mb-10">
           Community-submitted hearings appear live, badged &quot;unconfirmed.&quot; Auto-ingested candidates from
-          county calendars stay hidden until you confirm them. Verify against the jurisdiction, then confirm —
-          or reject spam and duplicates.
+          county calendars stay hidden until you confirm them. Auto-detected titles are often generic
+          (&quot;Board of Supervisors Public Hearing&quot;) — <strong>Edit</strong> to a specific title before
+          confirming, then confirm (it goes public and alerts nearby saved places) or reject spam and
+          duplicates.
         </p>
 
         {state === "loading" && <p className="opacity-60 text-sm">Loading…</p>}
@@ -130,14 +164,48 @@ export default function AdminEventsPage() {
                           </span>
                         )}
                       </div>
-                      <div className="font-semibold leading-snug">{e.title}</div>
-                      <div className="text-sm opacity-60 mt-1">
-                        {formatEventDate(eventTarget(e))}
-                        {e.comment_deadline && e.starts_at
-                          ? ` · comment closes ${formatEventDate(e.comment_deadline)}`
-                          : ""}
-                      </div>
-                      {e.description && <p className="text-sm opacity-70 mt-1.5 max-w-xl">{e.description}</p>}
+                      {editId === e.id ? (
+                        <div className="mt-1 space-y-2 max-w-xl">
+                          <label className="block">
+                            <span className="text-[11px] font-medium opacity-70">Title</span>
+                            <input
+                              value={form.title}
+                              onChange={(ev) => setForm((f) => ({ ...f, title: ev.target.value }))}
+                              placeholder="e.g. RZ-2026-LO-0012 — Broadlands data center rezoning"
+                              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-[11px] font-medium opacity-70">Description</span>
+                            <textarea
+                              value={form.description}
+                              onChange={(ev) => setForm((f) => ({ ...f, description: ev.target.value }))}
+                              rows={2}
+                              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand resize-y"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-[11px] font-medium opacity-70">How-to-comment URL</span>
+                            <input
+                              value={form.how_to_comment_url}
+                              onChange={(ev) => setForm((f) => ({ ...f, how_to_comment_url: ev.target.value }))}
+                              placeholder="https://…"
+                              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+                            />
+                          </label>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="font-semibold leading-snug">{e.title}</div>
+                          <div className="text-sm opacity-60 mt-1">
+                            {formatEventDate(eventTarget(e))}
+                            {e.comment_deadline && e.starts_at
+                              ? ` · comment closes ${formatEventDate(e.comment_deadline)}`
+                              : ""}
+                          </div>
+                          {e.description && <p className="text-sm opacity-70 mt-1.5 max-w-xl">{e.description}</p>}
+                        </>
+                      )}
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs">
                         {e.how_to_comment_url && (
                           <a href={e.how_to_comment_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:text-brand-strong underline underline-offset-2">
@@ -155,20 +223,48 @@ export default function AdminEventsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 shrink-0">
-                      <button
-                        onClick={() => moderate(e.id, "confirm")}
-                        disabled={busy === e.id}
-                        className="px-3 py-1.5 rounded-lg bg-brand text-brand-ink text-sm font-medium hover:bg-brand-strong transition-colors disabled:opacity-50"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        onClick={() => moderate(e.id, "reject")}
-                        disabled={busy === e.id}
-                        className="px-3 py-1.5 rounded-lg border border-line text-sm hover:border-clay hover:text-clay transition-colors disabled:opacity-50"
-                      >
-                        Reject
-                      </button>
+                      {editId === e.id ? (
+                        <>
+                          <button
+                            onClick={() => saveEdit(e.id)}
+                            disabled={busy === e.id || !form.title.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-brand text-brand-ink text-sm font-medium hover:bg-brand-strong transition-colors disabled:opacity-50"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => setEditId(null)}
+                            disabled={busy === e.id}
+                            className="px-3 py-1.5 rounded-lg border border-line text-sm hover:border-ink transition-colors disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => moderate(e.id, "confirm")}
+                            disabled={busy === e.id}
+                            className="px-3 py-1.5 rounded-lg bg-brand text-brand-ink text-sm font-medium hover:bg-brand-strong transition-colors disabled:opacity-50"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => startEdit(e)}
+                            disabled={busy === e.id}
+                            className="px-3 py-1.5 rounded-lg border border-line text-sm hover:border-ink transition-colors disabled:opacity-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => moderate(e.id, "reject")}
+                            disabled={busy === e.id}
+                            className="px-3 py-1.5 rounded-lg border border-line text-sm hover:border-clay hover:text-clay transition-colors disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </li>
