@@ -13,6 +13,7 @@ export function fmtMw(mw: number | null | undefined): string | null {
 
 export function fmtSqft(sqft: number | null | undefined): string | null {
   if (sqft == null || !(sqft > 0)) return null;
+  if (sqft >= 1_000_000_000) return `${(sqft / 1_000_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })}B sq ft`;
   if (sqft >= 1_000_000) return `${(sqft / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })}M sq ft`;
   return `${Math.round(sqft).toLocaleString()} sq ft`;
 }
