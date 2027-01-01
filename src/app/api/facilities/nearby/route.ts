@@ -6,10 +6,17 @@ export const dynamic = "force-dynamic";
 // Docs: https://www.epa.gov/frs/frs-rest-services
 // Facilities are queried on demand by location rather than bulk-stored, since
 // the national dataset is in the millions and FRS is designed for radial reads.
+//
+// Note: EPA moved this service from ofmpub.epa.gov to frs-public.epa.gov/ords
+// (the old host now 302-redirects). The service also rejects searches that
+// would match too many facilities with a "Process Limit would be exceeded"
+// error (HTTP 200, but Results.Error) — common in data-center-dense areas — so
+// we shrink the radius and retry until it succeeds.
 const FRS_BASE =
-  "https://ofmpub.epa.gov/frs_public2/frs_rest_services.get_facilities";
+  "https://frs-public.epa.gov/ords/frs_public2/frs_rest_services.get_facilities";
 
 const MAX_RADIUS_MILES = 25;
+const MIN_RADIUS_MILES = 2;
 const MAX_RESULTS = 2000;
 
 type FrsFacility = {
@@ -49,19 +56,38 @@ export async function GET(request: Request) {
     );
   }
 
-  const url =
-    `${FRS_BASE}?latitude83=${lat}&longitude83=${lng}` +
-    `&search_radius=${radius}&output=JSON`;
-
   try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error(`FRS request failed (${res.status})`);
+    // EPA rejects over-broad searches ("Process Limit would be exceeded").
+    // Start at the requested radius and halve down to MIN_RADIUS_MILES so dense
+    // areas still return the closest facilities rather than nothing.
+    let effectiveRadius = radius;
+    let list: FrsFacility[] | null = null;
 
-    const data = await res.json();
-    const raw = data?.Results?.FRSFacility ?? [];
-    const list: FrsFacility[] = Array.isArray(raw) ? raw : [raw];
+    while (effectiveRadius >= MIN_RADIUS_MILES) {
+      const url =
+        `${FRS_BASE}?latitude83=${lat}&longitude83=${lng}` +
+        `&search_radius=${effectiveRadius}&output=JSON`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`FRS request failed (${res.status})`);
 
-    const facilities: NormalizedFacility[] = list
+      const data = await res.json();
+      // The service returns errors in-band with a 200 status.
+      if (data?.Results?.Error) {
+        const msg = String(data.Results.Error.ErrorMessage ?? "");
+        if (/process limit/i.test(msg) && effectiveRadius > MIN_RADIUS_MILES) {
+          effectiveRadius = Math.max(MIN_RADIUS_MILES, Math.floor(effectiveRadius / 2));
+          continue;
+        }
+        // A non-retryable error, or we're already at the floor.
+        throw new Error(msg || "FRS returned an error");
+      }
+
+      const raw = data?.Results?.FRSFacility ?? [];
+      list = Array.isArray(raw) ? raw : [raw];
+      break;
+    }
+
+    const facilities: NormalizedFacility[] = (list ?? [])
       .map((f) => {
         const fLat = toNumber(f.Latitude83);
         const fLng = toNumber(f.Longitude83);
@@ -77,7 +103,7 @@ export async function GET(request: Request) {
       .filter((f): f is NormalizedFacility => f !== null)
       .slice(0, MAX_RESULTS);
 
-    return NextResponse.json({ ok: true, facilities });
+    return NextResponse.json({ ok: true, facilities, effectiveRadius });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unexpected error";
     return NextResponse.json({ ok: false, error: message }, { status: 502 });
