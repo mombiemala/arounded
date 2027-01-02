@@ -70,6 +70,46 @@ export async function getCountyCapacity(): Promise<Map<string, CountyCapacity>> 
   return map;
 }
 
+// The largest data centers by reported capacity, for the "biggest build-outs"
+// page. capacity_mw is a sourced fact; most of the largest are proposed.
+export type BiggestDC = {
+  id: string;
+  name: string | null;
+  status: string | null;
+  capacity_mw: number;
+  size_sqft: number | null;
+  county: string | null;
+  state: string | null;
+  slug: string | null;
+};
+
+export async function getBiggestDataCenters(limit = 60): Promise<BiggestDC[]> {
+  const { data, error } = await supabase
+    .from("data_centers")
+    .select("id,name,status,capacity_mw,size_sqft,county,state")
+    .gt("capacity_mw", 0)
+    .neq("status", "cancelled")
+    .order("capacity_mw", { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  type Row = {
+    id: string | number; name: string | null; status: string | null;
+    capacity_mw: number | string | null; size_sqft: number | null;
+    county: string | null; state: string | null;
+  };
+  return (data as Row[])
+    .map((r) => ({
+      id: String(r.id),
+      name: r.name,
+      status: r.status,
+      capacity_mw: Number(r.capacity_mw) || 0,
+      size_sqft: r.size_sqft == null ? null : Number(r.size_sqft),
+      county: r.county,
+      state: r.state,
+      slug: r.county && r.state ? countySlug(r.state, r.county) : null,
+    }));
+}
+
 const STATUS_LABEL: Record<string, string> = {
   operational: "Operating",
   proposed: "Proposed",
