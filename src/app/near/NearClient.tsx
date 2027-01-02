@@ -24,6 +24,7 @@ import {
   type CivicEvent,
 } from "@/lib/civicEvents";
 import { categoryLabel } from "@/lib/impactReports";
+import { fmtMw } from "@/lib/dcScale";
 
 const RADII = [3, 5, 10] as const;
 const DEFAULT_RADIUS = 5;
@@ -35,24 +36,32 @@ const STATUS = {
   operational: { label: "Operating", color: "#b7a582" },
 } as const;
 
-type DCounts = { total: number; proposed: number; construction: number; operating: number };
+type DCounts = {
+  total: number; proposed: number; construction: number; operating: number;
+  mw: number; mwSites: number; sqft: number; sqftSites: number;
+};
 
 async function dataCentersNear(lat: number, lng: number, radius: number): Promise<DCounts | null> {
   const latD = radius / 69;
   const lngD = radius / (69 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
   const { data, error } = await supabase
     .from("data_centers")
-    .select("status")
+    .select("status,capacity_mw,size_sqft")
     .gte("lat", lat - latD)
     .lte("lat", lat + latD)
     .gte("lng", lng - lngD)
     .lte("lng", lng + lngD);
   if (error || !data) return null;
-  const c: DCounts = { total: data.length, proposed: 0, construction: 0, operating: 0 };
-  for (const r of data as { status: string }[]) {
+  const c: DCounts = { total: data.length, proposed: 0, construction: 0, operating: 0, mw: 0, mwSites: 0, sqft: 0, sqftSites: 0 };
+  for (const r of data as { status: string; capacity_mw: number | null; size_sqft: number | null }[]) {
     if (r.status === "proposed") c.proposed++;
     else if (r.status === "construction" || r.status === "expanding") c.construction++;
     else if (r.status === "operational") c.operating++;
+    // Capacity/footprint are sourced facts; sum across reporting sites, skip cancelled.
+    if (r.status !== "cancelled") {
+      if (r.capacity_mw && r.capacity_mw > 0) { c.mw += r.capacity_mw; c.mwSites++; }
+      if (r.size_sqft && r.size_sqft > 0) { c.sqft += r.size_sqft; c.sqftSites++; }
+    }
   }
   return c;
 }
@@ -420,11 +429,25 @@ function NearInner() {
                   ) : dc.total === 0 ? (
                     <div className="text-sm opacity-70">None tracked within {radius} miles.</div>
                   ) : (
-                    <div className="grid grid-cols-3 gap-3">
-                      <StatTile value={String(dc.proposed)} label="Proposed" sub="could still be stopped" color={STATUS.proposed.color} />
-                      <StatTile value={String(dc.construction)} label="Under construction" color={STATUS.construction.color} />
-                      <StatTile value={String(dc.operating)} label="Operating" color={STATUS.operational.color} />
-                    </div>
+                    <>
+                      <div className="grid grid-cols-3 gap-3">
+                        <StatTile value={String(dc.proposed)} label="Proposed" sub="could still be stopped" color={STATUS.proposed.color} />
+                        <StatTile value={String(dc.construction)} label="Under construction" color={STATUS.construction.color} />
+                        <StatTile value={String(dc.operating)} label="Operating" color={STATUS.operational.color} />
+                      </div>
+                      {(dc.mw > 0 || dc.sqft > 0) && (
+                        <p className="text-[11px] opacity-60 mt-3 leading-relaxed tabular-nums">
+                          {[
+                            fmtMw(dc.mw) ? `${fmtMw(dc.mw)} power capacity` : null,
+                            fmtSqft(dc.sqft) ? `${fmtSqft(dc.sqft)} footprint` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}{" "}
+                          reported nearby, across {Math.max(dc.mwSites, dc.sqftSites)} of {dc.total} site
+                          {dc.total === 1 ? "" : "s"} — a floor, not a full count.
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
 
