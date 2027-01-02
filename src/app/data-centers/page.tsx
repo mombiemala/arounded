@@ -47,7 +47,8 @@ export default async function DataCentersIndex() {
           </h1>
           <p className="mt-4 text-ink-soft max-w-2xl leading-relaxed">
             Counties ranked by how many data centers are proposed, under construction, or operating.
-            Pick yours to see each site and the decisions shaping it — or{" "}
+            Pick yours to see each site and the decisions shaping it — see{" "}
+            <Link href="/data-centers/biggest" className="text-brand hover:text-brand-strong underline underline-offset-2">the biggest build-outs</Link>, or{" "}
             <Link href="/near" className="text-brand hover:text-brand-strong underline underline-offset-2">check a specific address</Link>.
           </p>
         </div>
